@@ -4,7 +4,8 @@ import { ErroApi, MENSAGENS } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
-import { Moldura } from '../componentes/Moldura'
+import { ComposicaoIndustrial } from '../componentes/ComposicaoIndustrial'
+import { Marca } from '../componentes/Marca'
 import { caminhoDeRetornoSeguro } from '../sessao/retorno'
 import { useEntrar, useMotivoDeSaida, useSessao } from '../sessao/Sessao'
 import estilos from './PaginaEntrar.module.css'
@@ -82,58 +83,70 @@ export function PaginaEntrar() {
   }
 
   return (
-    <Moldura>
-      <section className={estilos.painel} aria-labelledby="titulo-entrar">
-        <h1 id="titulo-entrar" ref={refTitulo} tabIndex={-1} className={estilos.titulo}>
-          Entrar
-        </h1>
-        <p className={estilos.instrucao}>Informe seu usuário e sua senha.</p>
+    <div className={estilos.pagina}>
+      <aside className={estilos.marcaPainel}>
+        <div className={estilos.marcaTopo}>
+          <Marca variante="clara" />
+          {import.meta.env.DEV && <span className={estilos.ambiente}>Desenvolvimento</span>}
+        </div>
+        <ComposicaoIndustrial className={estilos.composicao} />
+        <p className={estilos.lema}>Gestão de processos industriais de PVC</p>
+      </aside>
 
-        {motivo === 'expirada' && !erroDoEnvio && <Aviso tipo="informacao">{MENSAGENS['nao-autenticado']}</Aviso>}
-        {motivo === 'saiu' && !erroDoEnvio && <Aviso tipo="sucesso">Você saiu do Polyline.</Aviso>}
-        {erroDoEnvio && (
-          <Aviso id="erro-do-envio" tipo="erro" titulo={tituloDoErro(erroDoEnvio)}>
-            {erroDoEnvio.message}
-            {erroDoEnvio.tipo === 'credenciais' && ' Depois de 5 tentativas erradas seguidas, o acesso fica bloqueado por 5 minutos.'}
-          </Aviso>
-        )}
-
-        <form className={estilos.formulario} onSubmit={enviar} noValidate>
-          <Campo
-            ref={refUsuario}
-            id="usuario"
-            name="usuario"
-            rotulo="Usuário"
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            erro={erros.usuario}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={100}
-            required
-          />
-          <Campo
-            ref={refSenha}
-            id="senha"
-            name="senha"
-            type="password"
-            rotulo="Senha"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            erro={erros.senha}
-            descritoPor={erroDoEnvio ? 'erro-do-envio' : undefined}
-            autoComplete="current-password"
-            maxLength={200}
-            required
-          />
-          <Botao type="submit" carregando={entrar.isPending} textoCarregando="Entrando…" className={estilos.enviar}>
+      <main className={estilos.lado}>
+        <section className={estilos.painel} aria-labelledby="titulo-entrar">
+          <h1 id="titulo-entrar" ref={refTitulo} tabIndex={-1} className={estilos.titulo}>
             Entrar
-          </Botao>
-        </form>
-      </section>
-    </Moldura>
+          </h1>
+          <p className={estilos.instrucao}>Informe seu usuário e sua senha.</p>
+
+          {motivo === 'expirada' && !erroDoEnvio && <Aviso tipo="informacao">{MENSAGENS['nao-autenticado']}</Aviso>}
+          {motivo === 'saiu' && !erroDoEnvio && <Aviso tipo="sucesso">Você saiu do Polyline.</Aviso>}
+          {erroDoEnvio && (
+            <Aviso id="erro-do-envio" tipo="erro" titulo={tituloDoErro(erroDoEnvio)}>
+              {erroDoEnvio.message}
+              {erroDoEnvio.tipo === 'credenciais' && ' Depois de 5 tentativas erradas seguidas, o acesso fica bloqueado por 5 minutos.'}
+            </Aviso>
+          )}
+
+          <form className={estilos.formulario} onSubmit={enviar} noValidate>
+            <Campo
+              ref={refUsuario}
+              id="usuario"
+              name="usuario"
+              rotulo="Usuário"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+              erro={erros.usuario}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={100}
+              required
+            />
+            <Campo
+              ref={refSenha}
+              id="senha"
+              name="senha"
+              type="password"
+              rotulo="Senha"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              erro={erros.senha}
+              descritoPor={erroDoEnvio ? 'erro-do-envio' : undefined}
+              autoComplete="current-password"
+              maxLength={200}
+              required
+            />
+            <Botao type="submit" carregando={entrar.isPending} textoCarregando="Entrando…" className={estilos.enviar}>
+              Entrar
+            </Botao>
+          </form>
+        </section>
+        {import.meta.env.DEV && <p className={estilos.provisorio}>Interface provisória: estrutura e tipografia ainda em avaliação.</p>}
+      </main>
+    </div>
   )
 }
 

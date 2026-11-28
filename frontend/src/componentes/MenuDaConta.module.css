@@ -1,0 +1,165 @@
+.raiz {
+  position: relative;
+}
+
+/* Controle de navegação/conta: pílula (raio diferente de botões e campos). */
+.gatilho {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.3125rem 0.875rem 0.3125rem 0.3125rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease,
+    transform var(--dur-pressionar) var(--ease-out);
+}
+
+.gatilho:hover {
+  border-color: var(--cor-borda-campo);
+  background: var(--cor-fundo);
+}
+
+.gatilho:active {
+  transform: scale(0.98);
+}
+
+/* Aberto: seleção em laranja suave com borda de marca (indicador não textual). */
+.gatilho[aria-expanded='true'] {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca);
+}
+
+.inicial {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--cor-texto);
+  color: #ffffff;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: inset 0 0 0 2px var(--cor-texto), inset 0 -3px 0 var(--cor-marca);
+}
+
+.nome {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seta {
+  flex: none;
+  color: var(--cor-texto-secundario);
+  transition: transform var(--dur-cor) var(--ease-out);
+}
+
+.gatilho[aria-expanded='true'] .seta {
+  transform: rotate(180deg);
+}
+
+/* Painel: sempre montado; escondido por visibilidade (fora da ordem de foco e da árvore de acessibilidade),
+   para a saída também poder ser animada só com CSS e interrompida sem saltos. */
+.painel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 10;
+  width: max-content;
+  min-width: 15rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+  background: var(--cor-superficie);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(20, 20, 20, 0.08),
+    0 16px 40px -12px rgba(20, 20, 20, 0.28);
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+  visibility: hidden;
+  transition:
+    opacity var(--dur-fechar) var(--ease-out),
+    transform var(--dur-fechar) var(--ease-out),
+    visibility 0s linear var(--dur-fechar);
+}
+
+.painel[data-aberto='true'] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--dur-abrir) var(--ease-out),
+    transform var(--dur-abrir) var(--ease-out),
+    visibility 0s;
+}
+
+/* Comando de teclado: troca imediata, inclusive da seta. */
+.raiz[data-instantaneo='true'] .painel,
+.raiz[data-instantaneo='true'] .seta {
+  transition: none;
+}
+
+.rotulo {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.usuario {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 650;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+}
+
+.funcoes {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.rotuloFuncao {
+  color: var(--cor-texto-secundario);
+}
+
+.sair {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gatilho {
+    transition:
+      background-color var(--dur-cor) ease,
+      border-color var(--dur-cor) ease;
+  }
+
+  .gatilho:active,
+  .gatilho[aria-expanded='true'] .seta {
+    transform: none;
+  }
+
+  .painel,
+  .painel[data-aberto='true'] {
+    transform: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .nome {
+    max-width: 7rem;
+  }
+}

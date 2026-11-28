@@ -1,46 +1,82 @@
 .area {
   display: grid;
   gap: 1.25rem;
-  max-width: 40rem;
+}
+
+/* Faixa de identificação: grafite com grade fina e o detalhe laranja (presença de marca sem decorar dados). */
+.faixa {
+  position: relative;
+  display: grid;
+  gap: 1.75rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border-radius: var(--raio-painel);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(0deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--cor-carvao);
+  color: var(--cor-sobre-carvao);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Desenho técnico do perfil, discreto, à direita (decorativo; some em telas estreitas). */
+.desenho {
+  position: absolute;
+  top: -38%;
+  right: -4%;
+  width: 46%;
+  height: 230%;
+  opacity: 0.75;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (max-width: 48rem) {
+  .desenho {
+    display: none;
+  }
+}
+
+.faixa::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: clamp(1.5rem, 4vw, 2.5rem);
+  width: 3rem;
+  height: 4px;
+  border-radius: 0 0 1px 1px;
+  background: var(--cor-marca);
 }
 
 .titulo {
   margin: 0;
-  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
-  letter-spacing: -0.02em;
-}
-
-.quem {
-  font-weight: 600;
+  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  font-weight: 650;
+  font-variation-settings: 'opsz' 48;
 }
 
 .dados {
-  display: grid;
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 3rem;
   margin: 0;
-  background: var(--cor-superficie);
-  border: 1px solid var(--cor-linha);
-  border-radius: var(--raio);
-}
-
-.dados > div {
-  display: grid;
-  grid-template-columns: minmax(6rem, 10rem) 1fr;
-  gap: 1rem;
-  padding: 0.875rem 1rem;
-}
-
-.dados > div + div {
-  border-top: 1px solid var(--cor-linha);
 }
 
 .dados dt {
-  color: var(--cor-texto-secundario);
+  margin-bottom: 0.375rem;
+  color: var(--cor-sobre-carvao-secundario);
+  font-size: 0.875rem;
 }
 
 .dados dd {
   margin: 0;
+}
+
+.valor {
+  font-family: var(--fonte-titulo);
   font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
 }
 
 .funcoes {
@@ -52,21 +88,20 @@
   list-style: none;
 }
 
+/* Etiqueta de função: raio pequeno, contorno laranja sobre grafite (indicador, não texto em laranja). */
 .funcao {
-  padding: 0.125rem 0.625rem;
-  border-radius: var(--raio-pequeno);
-  background: var(--cor-superficie-suave);
-  border: 1px solid var(--cor-linha);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--raio-detalhe);
+  border: 1px solid var(--cor-marca);
+  background: rgba(239, 63, 0, 0.12);
+  color: var(--cor-sobre-carvao);
+  font-weight: 600;
+  font-size: 0.9375rem;
 }
 
 .nota {
   margin: 0;
+  padding: 0.25rem 0 0 1rem;
+  border-left: 3px solid var(--cor-linha);
   color: var(--cor-texto-secundario);
-}
-
-@media (max-width: 30rem) {
-  .dados > div {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-  }
 }

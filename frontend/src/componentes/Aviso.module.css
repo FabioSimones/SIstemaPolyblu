@@ -1,9 +1,12 @@
 .aviso {
   display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid;
-  border-radius: var(--raio-pequeno);
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  align-items: start;
+  padding: 0.875rem 1rem;
+  border-radius: var(--raio-painel-interno);
+  font-size: 0.9375rem;
   transition:
     opacity var(--dur-aviso) var(--ease-out),
     transform var(--dur-aviso) var(--ease-out);
@@ -17,13 +20,29 @@
   }
 }
 
+/* Sinal em forma (não só cor): quadrado para informação/sucesso, losango para erro. */
+.aviso::before {
+  content: '';
+  grid-row: 1 / span 2;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.4rem;
+  border-radius: 2px;
+  background: currentColor;
+}
+
 .titulo {
   font-weight: 700;
 }
 
 .erro {
   background: var(--cor-erro-fundo);
-  border-color: var(--cor-erro);
+  color: var(--cor-texto);
+}
+
+.erro::before {
+  background: var(--cor-erro);
+  transform: rotate(45deg);
 }
 
 .erro .titulo {
@@ -32,12 +51,18 @@
 
 .sucesso {
   background: var(--cor-sucesso-fundo);
-  border-color: var(--cor-sucesso);
+}
+
+.sucesso::before {
+  background: var(--cor-sucesso);
 }
 
 .informacao {
-  background: var(--cor-superficie-suave);
-  border-color: var(--cor-texto);
+  background: var(--cor-marca-suave);
+}
+
+.informacao::before {
+  background: var(--cor-marca);
 }
 
 @media (prefers-reduced-motion: reduce) {

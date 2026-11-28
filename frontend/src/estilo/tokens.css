@@ -1,36 +1,75 @@
 /*
- * Tokens da interface do Polyline.
- * Cores e movimento: identidade da Polyblu adaptada ao uso industrial (docs/design/02-DIRECAO-VISUAL.md, seções 10 e 11).
- * PROVISÓRIO, em avaliação (não são decisões confirmadas): estrutura A/B e tipografia (H5). Enquanto a tipografia não
- * for decidida, usa-se a fonte do sistema como referência neutra; nenhuma fonte é baixada ou hospedada.
+ * Tokens da interface do Polyline (revisão visual da TJ06b).
+ * Identidade da Polyblu adaptada ao uso industrial: grafite e superfícies claras como base; laranja em detalhes de
+ * marca, seleção e interação (docs/design/02-DIRECAO-VISUAL.md, seções 10 e 11; .claude/skills/polyblu-ui).
+ * PROPOSTA, em avaliação pelo Fábio: estrutura A/B e tipografia (Mona Sans nos títulos, Geist na interface).
  */
+
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('../assets/fontes/MonaSansVF-opsz-wght.woff2') format('woff2-variations');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist';
+  src: url('../assets/fontes/Geist-wght.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  /* Base */
   --cor-fundo: #fafaf8;
   --cor-superficie: #ffffff;
-  --cor-superficie-suave: #f5f5f2;
-  --cor-texto: #1a1a1a; /* grafite */
-  --cor-texto-secundario: #4a4a4a;
+  --cor-superficie-suave: #f2f1ec;
+  --cor-texto: #1a1a1a; /* grafite: 16,65:1 sobre o fundo */
+  --cor-texto-secundario: #4a4a4a; /* 8,48:1 */
   --cor-linha: #e6e6e2;
   --cor-borda-campo: #8a8a86; /* 3,47:1 sobre branco */
   --cor-borda-campo-hover: #4a4a4a;
-  --cor-marca: #ef3f00; /* só em indicadores e no detalhe do botão; nunca como texto pequeno */
-  --cor-acao-texto: #c53400;
+
+  /* Grafite (painéis escuros) */
+  --cor-carvao: #141414;
+  --cor-sobre-carvao: #f5f5f2; /* 17,5:1 */
+  --cor-sobre-carvao-secundario: #b9b9b4; /* 9,9:1 sobre #141414 */
+  --cor-traco-carvao: #3a3a37;
+
+  /* Laranja: marca, seleção e interação; nunca como texto pequeno sobre claro */
+  --cor-marca: #ef3f00;
+  --cor-marca-escura: #c53400; /* texto de ação: 5,43:1 sobre branco */
+  --cor-marca-suave: #fff3ec;
   --cor-selecao-texto: #ffe0d2;
+
+  /* Estados */
   --cor-erro: #b3261e;
   --cor-erro-fundo: #fdf3f2;
   --cor-sucesso: #1d7a46;
   --cor-sucesso-fundo: #edf6f0;
   --cor-foco: #1a1a1a;
 
-  --fonte-texto: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* provisória (H5) */
+  /* Tipografia (proposta) */
+  --fonte-titulo: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --fonte-interface: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
-  --raio: 6px;
-  --raio-pequeno: 4px;
-  --altura-controle: 2.75rem; /* 44 px: alvo de toque */
+  /* Raios por papel: navegação em pílula, botões e campos retos, painéis arredondados */
+  --raio-pilula: 999px;
+  --raio-botao: 6px;
+  --raio-campo: 4px;
+  --raio-detalhe: 3px;
+  --raio-painel: 20px;
+  --raio-painel-interno: 12px;
 
-  /* Movimento (seção 11.4): curto e só onde há propósito. */
+  --altura-controle: 2.875rem; /* 46 px: alvo de toque confortável */
+
+  /* Movimento (seção 11.4 e referências de Emil Kowalski): curto, só onde há propósito. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-cor: 120ms;
+  --dur-cor: 140ms;
   --dur-pressionar: 120ms;
+  --dur-abrir: 170ms;
+  --dur-fechar: 120ms;
   --dur-aviso: 180ms;
 }

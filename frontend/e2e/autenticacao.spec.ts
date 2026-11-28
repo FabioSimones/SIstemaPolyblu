@@ -14,6 +14,12 @@ async function entrar(pagina: Page, usuario: string, senha: string) {
   await pagina.getByRole('button', { name: 'Entrar' }).click()
 }
 
+/** Sair como uma pessoa: abre o controle de conta e aciona "Sair". */
+async function sair(pagina: Page) {
+  await pagina.getByRole('button', { name: /^Conta de / }).click()
+  await pagina.getByRole('button', { name: 'Sair' }).click()
+}
+
 async function semRolagemLateral(pagina: Page) {
   const { largura, visivel } = await pagina.evaluate(() => ({
     largura: document.documentElement.scrollWidth,
@@ -58,7 +64,7 @@ test('login inválido: mensagem genérica, senha limpa e foco na senha; depois o
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
   await expect(page.getByText('Operador', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
   await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
 })
 
@@ -90,7 +96,7 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
   await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
   // O login emite um token novo: o logout usou um token diferente do enviado no login.
   expect(tokensEnviados).toHaveLength(2)
@@ -104,8 +110,54 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
   await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
   expect(tokensEnviados.at(-1)).toBeTruthy()
   expect(tokensEnviados.at(-1)).not.toBe(tokenDoLogout)
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
   await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
+})
+
+test('controle de conta: nome acessível, teclado, Esc, clique fora, conteúdo fechado fora do Tab e logout real', async ({ page }) => {
+  await page.goto('/entrar')
+  await entrar(page, 'supervisor', SENHA!)
+  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
+
+  const conta = page.getByRole('button', { name: 'Conta de supervisor' })
+  const botaoSair = page.getByRole('button', { name: 'Sair' })
+  await expect(conta).toHaveAttribute('aria-expanded', 'false')
+  await expect(botaoSair).toBeHidden()
+
+  // Fechado: o Tab passa pelo controle sem entrar no painel.
+  await conta.focus()
+  await page.keyboard.press('Tab')
+  await expect(conta).not.toBeFocused()
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[aria-label="Sua conta"]')))).toBe(false)
+
+  // Teclado: Enter abre, Tab entra no painel, Esc fecha e devolve o foco ao controle.
+  await conta.focus()
+  await page.keyboard.press('Enter')
+  await expect(conta).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('group', { name: 'Sua conta' })).toContainText('Função: Supervisor')
+  await page.keyboard.press('Tab')
+  await expect(botaoSair).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(conta).toHaveAttribute('aria-expanded', 'false')
+  await expect(conta).toBeFocused()
+  await expect(botaoSair).toBeHidden()
+
+  // Ponteiro: clique fora fecha.
+  await conta.click()
+  await expect(botaoSair).toBeVisible()
+  // Fora do painel nos dois tamanhos (no celular, o painel aberto cobre o título).
+  await page.getByText('Os cadastros e as ordens de produção').click()
+  await expect(conta).toHaveAttribute('aria-expanded', 'false')
+  await expect(botaoSair).toBeHidden()
+
+  // Logout real pelo teclado.
+  await conta.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/entrar$/)
 })
 
 test('sessão encerrada no servidor: ao sair, a interface avisa que a sessão expirou', async ({ page, context }) => {
@@ -114,7 +166,7 @@ test('sessão encerrada no servidor: ao sair, a interface avisa que a sessão ex
   await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
 
   await context.clearCookies({ name: 'POLYLINE_SESSAO' }) // a sessão deixa de existir para o servidor
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
 
   await expect(page.getByText('Sua sessão expirou. Entre de novo para continuar.')).toBeVisible()
   await expect(page).toHaveURL(/\/entrar/)

@@ -16,20 +16,31 @@ body {
   min-height: 100dvh;
   background: var(--cor-fundo);
   color: var(--cor-texto);
-  font-family: var(--fonte-texto);
+  font-family: var(--fonte-interface);
   font-size: 1rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
 }
 
 h1,
-h2 {
-  line-height: 1.2;
+h2,
+h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 p {
   max-width: 65ch;
+}
+
+button,
+input {
+  font: inherit;
 }
 
 ::selection {
@@ -49,7 +60,7 @@ p {
 }
 
 a {
-  color: var(--cor-acao-texto);
+  color: var(--cor-marca-escura);
   text-underline-offset: 3px;
 }
 

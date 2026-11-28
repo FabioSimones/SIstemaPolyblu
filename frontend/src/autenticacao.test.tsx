@@ -21,6 +21,12 @@ async function preencherEEnviar(usuario: string, senha: string) {
   return u
 }
 
+/** Sair como uma pessoa: abre o controle de conta no cabeçalho e aciona "Sair". */
+async function sairPeloMenu(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(await screen.findByRole('button', { name: /^Conta de / }))
+  await u.click(screen.getByRole('button', { name: 'Sair' }))
+}
+
 async function simularVoltaAJanela() {
   await act(async () => {
     focusManager.setFocused(false)
@@ -37,8 +43,8 @@ describe('login', () => {
     await preencherEEnviar('supervisor', SENHA_CORRETA)
 
     expect(await screen.findByRole('heading', { name: 'Sessão iniciada' })).toBeInTheDocument()
-    expect(screen.getAllByText('supervisor').length).toBeGreaterThan(0)
-    expect(screen.getByText('Supervisor')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Conta de supervisor' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Supervisor$/)
     const rotas = backend.rotas()
     expect(rotas.indexOf('GET /api/auth/csrf')).toBeLessThan(rotas.indexOf('POST /api/auth/login'))
     const login = backend.chamadas.find((c) => c.caminho === '/api/auth/login')!
@@ -204,7 +210,7 @@ describe('logout', () => {
     await screen.findByRole('heading', { name: 'Sessão iniciada' })
 
     consultas.setQueryData(['privado', 'lista'], ['dado privado']) // simula dados de um módulo futuro
-    await u.click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(u)
 
     expect(await screen.findByText('Você saiu do Polyline.')).toBeInTheDocument()
     expect(consultas.getQueryData(['privado', 'lista'])).toBeUndefined()
@@ -222,7 +228,7 @@ describe('logout', () => {
     renderizar('/entrar')
     const u = await preencherEEnviar('supervisor', SENHA_CORRETA)
     await screen.findByRole('heading', { name: 'Sessão iniciada' })
-    await u.click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(u)
     await screen.findByText('Você saiu do Polyline.')
     const antes = backend.quantas('GET /api/auth/csrf')
 
@@ -238,7 +244,7 @@ describe('logout', () => {
     renderizar('/')
     await screen.findByRole('heading', { name: 'Sessão iniciada' })
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(userEvent.setup())
 
     const alerta = await screen.findByRole('alert')
     expect(alerta).toHaveTextContent('Não foi possível sair')
@@ -255,7 +261,7 @@ describe('logout', () => {
     backend.gravarCookieCsrf('token-9')
     backend.estado.csrf = 'token-9'
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(userEvent.setup())
 
     expect(await screen.findByText('Sua sessão expirou. Entre de novo para continuar.')).toBeInTheDocument()
   })
@@ -273,7 +279,7 @@ describe('logout', () => {
     await simularVoltaAJanela()
     // ...enquanto a pessoa sai.
     backend.restaurar('GET /api/auth/eu')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(userEvent.setup())
     await screen.findByText('Você saiu do Polyline.')
 
     // A resposta antiga chega, com o usuário: não pode reabrir a área nem voltar ao cache.
@@ -294,7 +300,7 @@ describe('logout', () => {
 
     const backend = criarBackendFalso({ sessao: SUPERVISOR }) // mesmo estado; registra o logout
     backend.estado.csrf = 'token-x'
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }))
+    await sairPeloMenu(userEvent.setup())
     await screen.findByText('Você saiu do Polyline.')
 
     await act(async () => atrasada.resolver(['dado privado antigo']))
@@ -313,3 +319,41 @@ describe('erros da API', () => {
     expect(classificar(503, {}, 'geral')).toBe('indisponivel')
   })
 })
+
+describe('controle de conta', () => {
+  it('abre e fecha pelo botão, informa aria-expanded e mostra usuário e função', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    renderizar('/')
+    const u = userEvent.setup()
+    const conta = await screen.findByRole('button', { name: 'Conta de supervisor' })
+    expect(conta).toHaveAttribute('aria-expanded', 'false')
+
+    await u.click(conta)
+    expect(conta).toHaveAttribute('aria-expanded', 'true')
+    const painel = screen.getByRole('group', { name: 'Sua conta' })
+    expect(painel).toHaveTextContent('Conectado como')
+    expect(painel).toHaveTextContent('Função: Supervisor')
+
+    await u.click(conta)
+    expect(conta).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('Esc fecha e devolve o foco ao botão; clique fora também fecha', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    renderizar('/')
+    const u = userEvent.setup()
+    const conta = await screen.findByRole('button', { name: 'Conta de supervisor' })
+
+    await u.click(conta)
+    await u.tab() // foco entra no painel (botão Sair)
+    expect(screen.getByRole('button', { name: 'Sair' })).toHaveFocus()
+    await u.keyboard('{Escape}')
+    expect(conta).toHaveAttribute('aria-expanded', 'false')
+    expect(conta).toHaveFocus()
+
+    await u.click(conta)
+    await u.click(screen.getByRole('heading', { name: 'Sessão iniciada' }))
+    expect(conta).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+

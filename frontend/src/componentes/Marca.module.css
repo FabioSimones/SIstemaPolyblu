@@ -2,15 +2,37 @@
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
+  font-family: var(--fonte-titulo);
   font-weight: 700;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
+  font-size: 1.1875rem;
+  letter-spacing: -0.025em;
+  color: var(--cor-texto);
+}
+
+.clara {
+  color: var(--cor-sobre-carvao);
 }
 
 .quadradinho {
-  width: 12px;
-  height: 12px;
+  position: relative;
+  width: 14px;
+  height: 14px;
   border-radius: 2px;
   background: var(--cor-marca);
   flex: none;
+}
+
+/* Corte diagonal: lembra a seção de um perfil, sem imitar o logotipo de ninguém. */
+.quadradinho::after {
+  content: '';
+  position: absolute;
+  inset: 4px 4px auto auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--cor-fundo);
+}
+
+.clara .quadradinho::after {
+  background: var(--cor-carvao);
 }

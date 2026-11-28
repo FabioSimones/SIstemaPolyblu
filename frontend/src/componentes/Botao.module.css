@@ -2,12 +2,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.875rem;
   min-height: var(--altura-controle);
-  border-radius: var(--raio);
+  border-radius: var(--raio-botao);
   border: 1px solid transparent;
-  font: inherit;
+  font-family: var(--fonte-interface);
   font-weight: 600;
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -15,20 +17,21 @@
   transition:
     background-color var(--dur-cor) ease,
     border-color var(--dur-cor) ease,
+    color var(--dur-cor) ease,
     transform var(--dur-pressionar) var(--ease-out);
 }
 
 .botao:active:not([aria-disabled='true']) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .botao[aria-disabled='true'] {
   cursor: progress;
 }
 
-/* Primário: grafite (17,4:1 com texto branco) com quadradinho laranja. */
+/* Primário: grafite (17,4:1 com texto branco) com o detalhe laranja da Polyblu. */
 .primario {
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  padding: 0.4375rem 0.4375rem 0.4375rem 1.125rem;
   background: var(--cor-texto);
   color: #ffffff;
 }
@@ -37,33 +40,57 @@
   background: #000000;
 }
 
+.primario[aria-disabled='true'] {
+  background: #2e2e2c;
+}
+
 .quadradinho {
   display: inline-grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--raio-pequeno);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--raio-detalhe);
   background: var(--cor-marca);
   flex: none;
   transition: transform var(--dur-cor) var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .primario:hover:not([aria-disabled='true']) .quadradinho {
-    transform: translateX(2px);
+/* Enquanto envia, o quadradinho mostra um traço que corre (indica atividade sem spinner girando). */
+.primario[aria-disabled='true'] .quadradinho svg {
+  opacity: 0;
+}
+
+.primario[aria-disabled='true'] .quadradinho {
+  background:
+    linear-gradient(90deg, transparent 0 35%, rgba(255, 255, 255, 0.85) 35% 65%, transparent 65% 100%) no-repeat,
+    var(--cor-marca);
+  background-size: 200% 2px, auto;
+  background-position: 150% 50%, 0 0;
+  animation: correr 900ms linear infinite;
+}
+
+@keyframes correr {
+  to {
+    background-position: -50% 50%, 0 0;
   }
 }
 
-/* Secundário: contorno, sem o detalhe laranja (proposta da seção 11.1). */
+@media (hover: hover) and (pointer: fine) {
+  .primario:hover:not([aria-disabled='true']) .quadradinho {
+    transform: translateX(3px);
+  }
+}
+
+/* Secundário: contorno, sem o detalhe laranja (o laranja marca só a ação principal). */
 .secundario {
   padding: 0.5rem 1rem;
-  background: transparent;
+  background: var(--cor-superficie);
   color: var(--cor-texto);
   border-color: var(--cor-borda-campo);
 }
 
 .secundario:hover:not([aria-disabled='true']) {
-  background: rgba(26, 26, 26, 0.04);
+  background: var(--cor-superficie-suave);
   border-color: var(--cor-texto);
 }
 
@@ -72,7 +99,8 @@
   .quadradinho {
     transition:
       background-color var(--dur-cor) ease,
-      border-color var(--dur-cor) ease;
+      border-color var(--dur-cor) ease,
+      color var(--dur-cor) ease;
   }
 
   .botao:active:not([aria-disabled='true']) {
@@ -81,5 +109,10 @@
 
   .primario:hover .quadradinho {
     transform: none;
+  }
+
+  .primario[aria-disabled='true'] .quadradinho {
+    animation: none;
+    background-position: 50% 50%, 0 0;
   }
 }
