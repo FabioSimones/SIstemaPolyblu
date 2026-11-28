@@ -1,0 +1,92 @@
+# =====================================================================
+# Arquivos que ficam só no computador local (não vão para o GitHub).
+# Os caminhos são explícitos e ancorados na raiz (/...). Não há regra
+# genérica para todos os .md nem para todas as pastas ocultas: arquivos
+# como .gitattributes, .editorconfig, .github/ e .env.example precisam
+# poder ser versionados.
+# =====================================================================
+
+# --- Assistente de IA, MCP e ferramentas locais ----------------------
+/CLAUDE.md
+/.claude/
+/.mcp.json
+/.impeccable/
+/.playwright-mcp/
+/.tools/
+# Licenças das ferramentas de IA instaladas localmente (não distribuídas)
+/third_party/licenses/affaan-m_ECC-LICENSE.txt
+/third_party/licenses/microsoft_playwright-mcp-LICENSE.txt
+/third_party/licenses/NVIDIA_skillspector-LICENSE.txt
+/third_party/licenses/NVIDIA_skillspector-THIRD_PARTY_NOTICES.md
+/third_party/licenses/vercel-labs_agent-skills-LICENSE-NOTE.txt
+/third_party/licenses/vercel-labs_skills-LICENSE.txt
+/third_party/licenses/vercel-labs_web-interface-guidelines-LICENSE.txt
+
+# --- Documentação interna (planejamento, execução, auditoria) --------
+/docs/DECISOES-INICIAIS.md
+/docs/EXECUCAO-T01.md
+/docs/FERRAMENTAS.md
+/docs/PROXIMOS-PASSOS.md
+/docs/TRANSICAO-STACK.md
+/docs/arquitetura/
+/docs/funcional/
+# Auditoria, direção visual, pranchas, capturas e referências
+/docs/design/
+
+# --- Implementação .NET (referência local; fora da nova stack) -------
+/Polyline.slnx
+/global.json
+/dotnet-tools.json
+/compose.yaml
+/scripts/compose.ps1
+/src/
+/tests/
+
+# --- Segredos e credenciais ------------------------------------------
+.env
+.env.*
+!.env.example
+*.secrets.json
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# --- Dependências, builds e caches -----------------------------------
+# Java / Maven
+target/
+# O wrapper do Maven deve ser versionado; só o JAR baixado fica fora.
+.mvn/wrapper/maven-wrapper.jar
+# Node / Vite / testes do frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+# .NET (caso a referência seja compilada dentro de outra pasta)
+bin/
+obj/
+*.user
+TestResults/
+
+# --- Logs ------------------------------------------------------------
+*.log
+logs/
+npm-debug.log*
+
+# --- IDE e sistema operacional ---------------------------------------
+.vs/
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+desktop.ini
+.DS_Store
