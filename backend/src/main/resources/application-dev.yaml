@@ -13,10 +13,24 @@ spring:
 server:
   address: 127.0.0.1
   port: 8080
+  servlet:
+    session:
+      cookie:
+        # Desenvolvimento local em http://localhost.
+        secure: false
+
+# Contas fictícias (admin, gerente, supervisor, operador): só com habilitação explícita em ../infra/.env.
+polyline:
+  contas-dev:
+    habilitadas: ${POLYLINE_CONTAS_DEV_HABILITADAS:false}
+    senha: ${POLYLINE_CONTAS_DEV_SENHA:}
 
 springdoc:
   api-docs:
     enabled: true
   swagger-ui:
     enabled: true
+    # O Swagger lê o cookie XSRF-TOKEN e envia o cabeçalho X-XSRF-TOKEN: a proteção CSRF continua ativa.
+    csrf:
+      enabled: true
   paths-to-match: /api/**

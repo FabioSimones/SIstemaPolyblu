@@ -26,25 +26,25 @@ class MigracaoFlywayTest {
 	@Autowired
 	JdbcClient jdbc;
 
-	// Ao criar a V2, ajustar as asserções de quantidade de migrations e de tabelas abaixo.
+	// Ao criar uma nova migration, ajustar as asserções de quantidade de migrations e de tabelas abaixo.
 	@Test
-	void migration_de_fundacao_foi_aplicada_com_sucesso() {
+	void migrations_foram_aplicadas_com_sucesso() {
 		List<Map<String, Object>> historico = jdbc.sql("""
 				SELECT version, script, success FROM public.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank""")
 			.query().listOfRows();
-		assertThat(historico).hasSize(1);
-		assertThat(historico.getFirst()).containsEntry("version", "1")
-			.containsEntry("script", "V1__fundacao.sql")
-			.containsEntry("success", true);
+		assertThat(historico).hasSize(3);
+		assertThat(historico.get(0)).containsEntry("version", "1").containsEntry("script", "V1__fundacao.sql").containsEntry("success", true);
+		assertThat(historico.get(1)).containsEntry("version", "2").containsEntry("script", "V2__identidade.sql").containsEntry("success", true);
+		assertThat(historico.get(2)).containsEntry("version", "3").containsEntry("script", "V3__restricoes_de_identidade.sql").containsEntry("success", true);
 	}
 
 	@Test
-	void fundacao_nao_cria_tabelas_de_negocio() {
+	void existem_so_as_tabelas_de_identidade() {
 		List<String> tabelas = jdbc.sql("""
 				SELECT table_name FROM information_schema.tables
-				WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'""")
+				WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history' ORDER BY table_name""")
 			.query(String.class).list();
-		assertThat(tabelas).isEmpty();
+		assertThat(tabelas).containsExactly("usuario_roles", "usuarios");
 		assertThat(jdbc.sql("SELECT obj_description('public'::regnamespace, 'pg_namespace')").query(String.class).single())
 			.startsWith("Sistema Polyline");
 	}
@@ -56,7 +56,7 @@ class MigracaoFlywayTest {
 		MigrationInfo atual = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
 			.load().info().current();
 
-		assertThat(atual.getVersion().getVersion()).isEqualTo("1");
+		assertThat(atual.getVersion().getVersion()).isEqualTo("3");
 		// A linha "Database: ... (PostgreSQL 18.7)" é escrita por esta própria instância do Flyway, ao conectar.
 		assertThat(saida.getAll()).contains("PostgreSQL 18.7")
 			.doesNotContain("newer than this version of Flyway")

@@ -16,6 +16,17 @@ spring:
 server:
   # Padrão seguro: só a própria máquina. Um ambiente de implantação define o endereço explicitamente.
   address: 127.0.0.1
+  servlet:
+    session:
+      # Sessão do Spring Security guardada em memória (uma instância). Expira após 30 min sem uso (a confirmar).
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: POLYLINE_SESSAO
+        http-only: true
+        same-site: strict
+        # Só HTTPS fora do desenvolvimento local.
+        secure: true
   error:
     include-message: never
     include-stacktrace: never

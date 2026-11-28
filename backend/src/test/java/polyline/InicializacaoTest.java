@@ -1,6 +1,7 @@
 package polyline;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 
@@ -12,7 +13,8 @@ import org.springdoc.webmvc.api.OpenApiWebMvcResource;
 import org.springframework.context.ApplicationContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import polyline.identidade.infra.UsuariosJdbc;
 
 @TesteDeIntegracao
 class InicializacaoTest {
@@ -42,9 +44,9 @@ class InicializacaoTest {
 	}
 
 	@Test
-	void nao_existe_usuario_padrao_com_senha_gerada() {
-		// Sem este bean vazio, o Spring Boot criaria o usuário "user" e escreveria a senha no log.
-		assertThat(usuarios).isInstanceOf(InMemoryUserDetailsManager.class);
-		assertThat(((InMemoryUserDetailsManager) usuarios).userExists("user")).isFalse();
+	void usuarios_vem_do_banco_e_nao_existe_usuario_padrao_com_senha_gerada() {
+		// Com o UserDetailsService próprio, o Spring Boot não cria o usuário "user" com senha no log.
+		assertThat(usuarios).isInstanceOf(UsuariosJdbc.class);
+		assertThatThrownBy(() -> usuarios.loadUserByUsername("user")).isInstanceOf(UsernameNotFoundException.class);
 	}
 }

@@ -20,6 +20,7 @@ class ConfiguracaoOpenApi {
 				.title("Sistema Polyline — API")
 				.version("0.0.1 (fundação)")
 				.description("Documentação interativa, disponível apenas no ambiente de desenvolvimento. "
-						+ "Nesta versão há só a verificação de saúde; autenticação e cadastros ainda não existem."));
+						+ "Nesta versão há a verificação de saúde e a autenticação por sessão (ver o grupo Autenticação); "
+						+ "os cadastros ainda não existem."));
 	}
 }
