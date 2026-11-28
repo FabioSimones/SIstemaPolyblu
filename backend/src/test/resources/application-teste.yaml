@@ -1,0 +1,5 @@
+# Perfil usado só pelos testes automatizados. O banco é sempre o PostgreSQL 18.7 do Testcontainers
+# (@ServiceConnection), nunca o banco de desenvolvimento nem o banco antigo da T01.
+spring:
+  flyway:
+    enabled: true

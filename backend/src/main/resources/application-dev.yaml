@@ -1,0 +1,22 @@
+# Perfil de desenvolvimento local. Ative com: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+# (executado de dentro da pasta backend/). A senha vem de ../infra/.env, que não é versionado.
+spring:
+  config:
+    import: optional:file:../infra/.env[.properties]
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55460/polyline
+    username: polyline
+    password: ${POLYLINE_JAVA_DB_PASSWORD}
+  flyway:
+    enabled: true
+
+server:
+  address: 127.0.0.1
+  port: 8080
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+  paths-to-match: /api/**

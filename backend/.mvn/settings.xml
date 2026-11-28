@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Configuração de projeto (carregada por .mvn/maven.config como "global settings";
+     configurações pessoais em ~/.m2/settings.xml continuam valendo).
+     Todas as dependências deste projeto vêm do Maven Central. Alguns POMs de terceiros
+     (por exemplo, flyway-parent) declaram repositórios próprios; este espelho faz
+     qualquer repositório, inclusive um que se declare "central" com outra URL,
+     ser atendido pelo Maven Central. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>somente-maven-central</id>
+      <name>Somente Maven Central</name>
+      <url>https://repo.maven.apache.org/maven2</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

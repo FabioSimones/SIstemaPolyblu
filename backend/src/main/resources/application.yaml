@@ -1,0 +1,31 @@
+# Configuração padrão (segura). Fora do perfil "dev" não há banco configurado, migration automática
+# nem documentação interativa: cada ambiente informa o que precisa explicitamente.
+spring:
+  application:
+    name: polyline-backend
+  flyway:
+    # Migrations fora do computador local serão um passo explícito de implantação.
+    enabled: false
+    # Proteção explícita contra "clean" (apagaria todo o esquema).
+    clean-disabled: true
+  datasource:
+    hikari:
+      # Banco fora do ar: a verificação de saúde responde em segundos (o padrão do Hikari é 30 s).
+      connection-timeout: 3000
+
+server:
+  # Padrão seguro: só a própria máquina. Um ambiente de implantação define o endereço explicitamente.
+  address: 127.0.0.1
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

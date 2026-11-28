@@ -1,0 +1,36 @@
+# PostgreSQL de desenvolvimento do backend Java. Isolado do banco antigo da T01 (projeto polyline-dev,
+# porta 55450): projeto, container, rede, volume e porta próprios.
+# Uso (na raiz do repositório):  docker compose -f infra/compose.dev.yaml up -d
+# A senha vem de infra/.env (não versionado); crie-o com infra/criar-env-dev.ps1 ou a partir de infra/.env.example.
+# Nunca use "down -v": apaga o volume.
+name: polyline-java-dev
+
+services:
+  postgres:
+    image: postgres:18.7
+    container_name: polyline-java-dev-postgres
+    environment:
+      POSTGRES_DB: polyline
+      POSTGRES_USER: polyline
+      POSTGRES_PASSWORD: ${POLYLINE_JAVA_DB_PASSWORD:?crie infra/.env (veja infra/.env.example)}
+    ports:
+      - "127.0.0.1:55460:5432"
+    volumes:
+      # PostgreSQL 18+: o volume é montado em /var/lib/postgresql.
+      - polyline-java-dev-pgdata:/var/lib/postgresql
+    networks:
+      - polyline-java-dev-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polyline -d polyline"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  polyline-java-dev-pgdata:
+    name: polyline-java-dev-pgdata
+
+networks:
+  polyline-java-dev-net:
+    name: polyline-java-dev-net

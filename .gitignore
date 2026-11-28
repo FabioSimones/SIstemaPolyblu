@@ -33,21 +33,18 @@
 # Auditoria, direção visual, pranchas, capturas e referências
 /docs/design/
 
-# --- Implementação .NET (referência local; fora da nova stack) -------
-/Polyline.slnx
-/global.json
-/dotnet-tools.json
-/compose.yaml
-/scripts/compose.ps1
-/src/
-/tests/
+# --- Banco antigo da T01 (operação local; o código .NET foi retirado) --
+# A implementação .NET de referência está numa cópia fora do repositório.
+/legado-t01/
 
 # --- Segredos e credenciais ------------------------------------------
 .env
 .env.*
 !.env.example
 *.secrets.json
-secrets/
+/secrets/
+# Configuração local do Spring fora do versionamento
+**/application-local.*
 *.key
 *.pem
 *.p12
@@ -59,7 +56,7 @@ secrets/
 # Java / Maven
 target/
 # O wrapper do Maven deve ser versionado; só o JAR baixado fica fora.
-.mvn/wrapper/maven-wrapper.jar
+**/.mvn/wrapper/maven-wrapper.jar
 # Node / Vite / testes do frontend
 node_modules/
 dist/
@@ -70,15 +67,11 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
-# .NET (caso a referência seja compilada dentro de outra pasta)
-bin/
-obj/
+# IDEs (arquivos de usuário)
 *.user
-TestResults/
 
 # --- Logs ------------------------------------------------------------
 *.log
-logs/
 npm-debug.log*
 
 # --- IDE e sistema operacional ---------------------------------------
