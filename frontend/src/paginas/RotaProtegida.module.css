@@ -1,0 +1,19 @@
+.verificando {
+  color: var(--cor-texto-secundario);
+}
+
+.indisponivel {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 32rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+}
+
+.indisponivel p {
+  margin: 0;
+}

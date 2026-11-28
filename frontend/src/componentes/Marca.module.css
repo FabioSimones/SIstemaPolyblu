@@ -1,0 +1,16 @@
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.quadradinho {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--cor-marca);
+  flex: none;
+}

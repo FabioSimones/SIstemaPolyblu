@@ -1,0 +1,54 @@
+.aviso {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid;
+  border-radius: var(--raio-pequeno);
+  transition:
+    opacity var(--dur-aviso) var(--ease-out),
+    transform var(--dur-aviso) var(--ease-out);
+}
+
+/* Entrada curta (M2, seção 11.4). */
+@starting-style {
+  .aviso {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.titulo {
+  font-weight: 700;
+}
+
+.erro {
+  background: var(--cor-erro-fundo);
+  border-color: var(--cor-erro);
+}
+
+.erro .titulo {
+  color: var(--cor-erro);
+}
+
+.sucesso {
+  background: var(--cor-sucesso-fundo);
+  border-color: var(--cor-sucesso);
+}
+
+.informacao {
+  background: var(--cor-superficie-suave);
+  border-color: var(--cor-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso {
+    transition: opacity var(--dur-aviso) ease;
+  }
+
+  @starting-style {
+    .aviso {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}

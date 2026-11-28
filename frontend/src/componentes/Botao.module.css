@@ -1,0 +1,85 @@
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: var(--altura-controle);
+  border-radius: var(--raio);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease,
+    transform var(--dur-pressionar) var(--ease-out);
+}
+
+.botao:active:not([aria-disabled='true']) {
+  transform: scale(0.98);
+}
+
+.botao[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* Primário: grafite (17,4:1 com texto branco) com quadradinho laranja. */
+.primario {
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  background: var(--cor-texto);
+  color: #ffffff;
+}
+
+.primario:hover:not([aria-disabled='true']) {
+  background: #000000;
+}
+
+.quadradinho {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-marca);
+  flex: none;
+  transition: transform var(--dur-cor) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primario:hover:not([aria-disabled='true']) .quadradinho {
+    transform: translateX(2px);
+  }
+}
+
+/* Secundário: contorno, sem o detalhe laranja (proposta da seção 11.1). */
+.secundario {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-campo);
+}
+
+.secundario:hover:not([aria-disabled='true']) {
+  background: rgba(26, 26, 26, 0.04);
+  border-color: var(--cor-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao,
+  .quadradinho {
+    transition:
+      background-color var(--dur-cor) ease,
+      border-color var(--dur-cor) ease;
+  }
+
+  .botao:active:not([aria-disabled='true']) {
+    transform: none;
+  }
+
+  .primario:hover .quadradinho {
+    transform: none;
+  }
+}

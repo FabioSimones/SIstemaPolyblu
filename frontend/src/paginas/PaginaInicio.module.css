@@ -1,0 +1,72 @@
+.area {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 40rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.quem {
+  font-weight: 600;
+}
+
+.dados {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio);
+}
+
+.dados > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+}
+
+.dados > div + div {
+  border-top: 1px solid var(--cor-linha);
+}
+
+.dados dt {
+  color: var(--cor-texto-secundario);
+}
+
+.dados dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.funcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funcao {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-superficie-suave);
+  border: 1px solid var(--cor-linha);
+}
+
+.nota {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+}
+
+@media (max-width: 30rem) {
+  .dados > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

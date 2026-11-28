@@ -4,16 +4,17 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 
 ## Estágio atual
 
-**Existe o backend com a fundação e a autenticação.**
+**Existem o backend (fundação e autenticação) e o frontend de autenticação.**
 - A API inicia e aplica as migrations no PostgreSQL.
 - Expõe a verificação de saúde e a autenticação por sessão com proteção CSRF (`/api/auth`).
 - As roles Admin, Gerente, Supervisor e Operador existem, mas ainda não há recurso de negócio que as use.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
+- O frontend (React) tem tela de entrada, verificação da sessão, uma área autenticada simples (usuário e funções) e saída. É integrado à API real.
 
 **Ainda não existem:**
 - cadastros (perfis, lados), ordens de produção e demais módulos;
 - gestão de usuários, cadastro público, recuperação de senha e 2FA;
-- frontend;
+- telas além da autenticação (a estrutura A/B e a tipografia ainda estão em avaliação; o visual atual é provisório);
 - integração contínua (CI);
 - implantação.
 
@@ -24,7 +25,8 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 | TJ01: preparação do repositório | Concluída |
 | TJ03: fundação do backend (Spring Boot, Flyway, PostgreSQL de desenvolvimento, Swagger, saúde) | Concluída |
 | TJ06a: sessão e permissões na API | Concluída |
-| TJ04, TJ05, TJ06b: esqueleto do frontend, prova interativa e telas de entrada | Não iniciadas |
+| TJ04 (fundação do frontend) e TJ06b (telas de entrada, sessão e saída) | Concluídas |
+| TJ05: prova interativa da interface | Não iniciada |
 | TJ07a/TJ07b, TJ08: perfis e lados (API e telas) e testes de ponta a ponta | Não iniciadas |
 
 ## Stack
@@ -39,7 +41,8 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 | Segurança | Spring Security (sessão por cookie, CSRF, BCrypt) | 7.2 (gerenciado pelo Spring Boot) |
 | Testes | JUnit 6, Spring Boot Test, Testcontainers (PostgreSQL 18.7) | gerenciados pelo Spring Boot |
 | Build | Maven Wrapper (Maven 3.10.2, com SHA-256 conferido) | — |
-| Frontend (planejado) | React + TypeScript + Vite | ainda não criado |
+| Frontend | React + TypeScript + Vite; React Router; TanStack Query | React 19.3.1; TypeScript 6.0.3; Vite 8.4.0; React Router 8.5.3; TanStack Query 5.108.4 |
+| Testes do frontend | Vitest + Testing Library (jsdom 29); Playwright Test com o Edge do sistema | Vitest 5.1.2; Playwright 1.65.1 |
 
 ## Estrutura
 
@@ -49,6 +52,12 @@ backend/    API Spring Boot (Maven Wrapper)
   src/main/java/polyline/identidade/   usuários, roles, autenticação (/api/auth) e políticas
   src/main/java/polyline/plataforma/   erros (Problem Details), segurança e OpenAPI
   src/main/resources/db/migration/     migrations Flyway
+frontend/   interface React + TypeScript (Vite)
+  src/api/          cliente HTTP (/api na mesma origem, CSRF) e contrato de autenticação
+  src/sessao/       estado da sessão (TanStack Query) e caminho de retorno seguro
+  src/componentes/  componentes compartilhados (botão, campo, aviso, marca, moldura)
+  src/paginas/      telas (entrar, área autenticada, indisponibilidade, não encontrada)
+  e2e/              testes no navegador com o backend real (ambiente efêmero)
 infra/      PostgreSQL de desenvolvimento (Docker Compose)
 ```
 
@@ -113,11 +122,39 @@ infra/      PostgreSQL de desenvolvimento (Docker Compose)
 - a documentação interativa fica desligada;
 - toda rota não liberada responde `401`, em Problem Details.
 
+### Frontend (verificado no Windows 11, Node 24.11.1)
+
+**Pré-requisitos:** Node 24 ou superior. O `frontend/.npmrc` do projeto:
+- fixa as versões exatas;
+- recusa Node incompatível;
+- não executa scripts de instalação de dependências.
+
+```powershell
+cd frontend
+npm ci                 # instala exatamente o que está no package-lock.json
+npm run dev            # http://localhost:5173 (com a API do passo 4 ligada; /api é repassado para 127.0.0.1:8080)
+npm test               # testes de unidade e integração (Vitest)
+npm run typecheck      # TypeScript
+npm run lint           # ESLint
+npm run build          # build de produção em frontend/dist
+```
+
+**Testes no navegador com o backend real** (Edge do sistema, desktop 1440 px e celular 390 px), em ambiente efêmero:
+```powershell
+cd frontend
+.\e2e\integracao-efemera.ps1 -JavaHome "<caminho do JDK 25>"
+```
+- O script sobe um PostgreSQL 18.7 descartável e a API em `127.0.0.1:8081`, com contas fictícias e uma senha aleatória gerada só para a execução.
+- Depois roda o Playwright, com o Vite em `127.0.0.1:5174`, e remove tudo ao final.
+- Os bancos de desenvolvimento não são usados.
+- Pare o `npm run dev` antes de rodar: o Vite 8 não admite dois servidores de desenvolvimento do mesmo projeto.
+
 ## Configuração e segredos
 
 - Credenciais nunca entram no repositório. A senha do banco de desenvolvimento fica em `infra/.env`, que é ignorado pelo git.
 - `infra/.env.example` mostra o formato, com valor fictício.
 - A resolução de dependências fica restrita ao Maven Central (`backend/.mvn/settings.xml`).
+- O frontend não guarda senha, sessão nem token no navegador. A sessão fica num cookie HttpOnly, e o token CSRF vem do cookie `XSRF-TOKEN` emitido pela API.
 
 ## Como contribuir
 

@@ -1,0 +1,35 @@
+.campo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.rotulo {
+  font-weight: 600;
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.entrada {
+  width: 100%;
+  min-height: var(--altura-controle);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: max(1rem, 16px); /* evita zoom automático no celular */
+  transition: border-color var(--dur-cor) ease;
+}
+
+.entrada:hover {
+  border-color: var(--cor-borda-campo-hover);
+}
+
+.entrada[aria-invalid='true'] {
+  border: 2px solid var(--cor-erro);
+}

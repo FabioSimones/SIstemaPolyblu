@@ -1,0 +1,36 @@
+/*
+ * Tokens da interface do Polyline.
+ * Cores e movimento: identidade da Polyblu adaptada ao uso industrial (docs/design/02-DIRECAO-VISUAL.md, seções 10 e 11).
+ * PROVISÓRIO, em avaliação (não são decisões confirmadas): estrutura A/B e tipografia (H5). Enquanto a tipografia não
+ * for decidida, usa-se a fonte do sistema como referência neutra; nenhuma fonte é baixada ou hospedada.
+ */
+:root {
+  --cor-fundo: #fafaf8;
+  --cor-superficie: #ffffff;
+  --cor-superficie-suave: #f5f5f2;
+  --cor-texto: #1a1a1a; /* grafite */
+  --cor-texto-secundario: #4a4a4a;
+  --cor-linha: #e6e6e2;
+  --cor-borda-campo: #8a8a86; /* 3,47:1 sobre branco */
+  --cor-borda-campo-hover: #4a4a4a;
+  --cor-marca: #ef3f00; /* só em indicadores e no detalhe do botão; nunca como texto pequeno */
+  --cor-acao-texto: #c53400;
+  --cor-selecao-texto: #ffe0d2;
+  --cor-erro: #b3261e;
+  --cor-erro-fundo: #fdf3f2;
+  --cor-sucesso: #1d7a46;
+  --cor-sucesso-fundo: #edf6f0;
+  --cor-foco: #1a1a1a;
+
+  --fonte-texto: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* provisória (H5) */
+
+  --raio: 6px;
+  --raio-pequeno: 4px;
+  --altura-controle: 2.75rem; /* 44 px: alvo de toque */
+
+  /* Movimento (seção 11.4): curto e só onde há propósito. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-cor: 120ms;
+  --dur-pressionar: 120ms;
+  --dur-aviso: 180ms;
+}

@@ -1,0 +1,44 @@
+.painel {
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.instrucao {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+}
+
+.formulario {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+  padding: 1.5rem;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  border-top: 3px solid var(--cor-marca);
+  border-radius: var(--raio);
+}
+
+.enviar {
+  justify-self: start;
+}
+
+@media (max-width: 30rem) {
+  .formulario {
+    padding: 1.25rem 1rem;
+  }
+
+  .enviar {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+}
