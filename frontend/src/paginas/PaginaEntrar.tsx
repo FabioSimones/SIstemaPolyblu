@@ -4,10 +4,10 @@ import { ErroApi, MENSAGENS } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
-import { ComposicaoIndustrial } from '../componentes/ComposicaoIndustrial'
 import { Marca } from '../componentes/Marca'
 import { caminhoDeRetornoSeguro } from '../sessao/retorno'
 import { useEntrar, useMotivoDeSaida, useSessao } from '../sessao/Sessao'
+import fotoDaLinha from '../assets/fotos/filme-entre-rolos.jpg'
 import estilos from './PaginaEntrar.module.css'
 
 type ErrosDosCampos = { usuario?: string; senha?: string }
@@ -85,11 +85,12 @@ export function PaginaEntrar() {
   return (
     <div className={estilos.pagina}>
       <aside className={estilos.marcaPainel}>
+        {/* Foto decorativa de domínio público; origem e tratamento em assets/fotos/ORIGEM.md. */}
+        <img className={estilos.foto} src={fotoDaLinha} alt="" width={1100} height={1712} fetchPriority="high" />
         <div className={estilos.marcaTopo}>
           <Marca variante="clara" />
           {import.meta.env.DEV && <span className={estilos.ambiente}>Desenvolvimento</span>}
         </div>
-        <ComposicaoIndustrial className={estilos.composicao} />
         <p className={estilos.lema}>Gestão de processos industriais de PVC</p>
       </aside>
 
@@ -144,7 +145,6 @@ export function PaginaEntrar() {
             </Botao>
           </form>
         </section>
-        {import.meta.env.DEV && <p className={estilos.provisorio}>Interface provisória: estrutura e tipografia ainda em avaliação.</p>}
       </main>
     </div>
   )

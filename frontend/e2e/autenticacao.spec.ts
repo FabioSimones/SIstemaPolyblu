@@ -62,8 +62,8 @@ test('login inválido: mensagem genérica, senha limpa e foco na senha; depois o
   // Login correto em seguida (também zera o contador de tentativas da conta).
   await page.getByLabel('Senha').fill(SENHA!)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
-  await expect(page.getByText('Operador', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Conta de operador' })).toBeVisible()
   await sair(page)
   await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
 })
@@ -80,8 +80,8 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
 
   await page.goto('/entrar')
   await entrar(page, 'supervisor', SENHA!)
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
-  await expect(page.getByText('Supervisor', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Conta de supervisor' })).toBeVisible()
   expect(chamadas.indexOf('GET /api/auth/csrf')).toBeLessThan(chamadas.indexOf('POST /api/auth/login'))
   await semRolagemLateral(page)
 
@@ -94,7 +94,7 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
   expect(armazenamento).toEqual({ sessaoVisivel: false, local: 0, sessao: 0 })
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
 
   await sair(page)
   await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
@@ -107,7 +107,7 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
   // Depois do logout, o novo login usa o token CSRF atual emitido pela API (diferente do usado antes) e é aceito.
   const tokenDoLogout = tokensEnviados.at(-1)
   await entrar(page, 'supervisor', SENHA!)
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
   expect(tokensEnviados.at(-1)).toBeTruthy()
   expect(tokensEnviados.at(-1)).not.toBe(tokenDoLogout)
   await sair(page)
@@ -117,7 +117,7 @@ test('login válido, sessão preservada ao atualizar, logout, acesso posterior n
 test('controle de conta: nome acessível, teclado, Esc, clique fora, conteúdo fechado fora do Tab e logout real', async ({ page }) => {
   await page.goto('/entrar')
   await entrar(page, 'supervisor', SENHA!)
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
 
   const conta = page.getByRole('button', { name: 'Conta de supervisor' })
   const botaoSair = page.getByRole('button', { name: 'Sair' })
@@ -145,8 +145,9 @@ test('controle de conta: nome acessível, teclado, Esc, clique fora, conteúdo f
   // Ponteiro: clique fora fecha.
   await conta.click()
   await expect(botaoSair).toBeVisible()
-  // Fora do painel nos dois tamanhos (no celular, o painel aberto cobre o título).
-  await page.getByText('Os cadastros e as ordens de produção').click()
+  // Fora do painel nos dois tamanhos: canto inferior esquerdo (no celular, o painel aberto cobre o título e o texto).
+  const tela = page.viewportSize()!
+  await page.mouse.click(12, tela.height - 12)
   await expect(conta).toHaveAttribute('aria-expanded', 'false')
   await expect(botaoSair).toBeHidden()
 
@@ -163,7 +164,7 @@ test('controle de conta: nome acessível, teclado, Esc, clique fora, conteúdo f
 test('sessão encerrada no servidor: ao sair, a interface avisa que a sessão expirou', async ({ page, context }) => {
   await page.goto('/entrar')
   await entrar(page, 'gerente', SENHA!)
-  await expect(page.getByRole('heading', { name: 'Sessão iniciada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
 
   await context.clearCookies({ name: 'POLYLINE_SESSAO' }) // a sessão deixa de existir para o servidor
   await sair(page)

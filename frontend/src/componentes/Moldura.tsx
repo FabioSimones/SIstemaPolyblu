@@ -20,9 +20,6 @@ export function Moldura({ direita, children }: { direita?: ReactNode; children: 
       <main id="conteudo" className={estilos.conteudo}>
         {children}
       </main>
-      {import.meta.env.DEV && (
-        <footer className={estilos.rodape}>Interface provisória: estrutura e tipografia ainda em avaliação.</footer>
-      )}
     </div>
   )
 }
