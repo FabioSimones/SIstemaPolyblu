@@ -4,14 +4,14 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 
 ## Estágio atual
 
-**Existem o backend (fundação e autenticação) e o frontend de autenticação.**
+**Disponível hoje: o backend (fundação e autenticação) e o frontend de autenticação.**
 - A API inicia e aplica as migrations no PostgreSQL.
 - Expõe a verificação de saúde e a autenticação por sessão com proteção CSRF (`/api/auth`).
 - As roles Admin, Gerente, Supervisor e Operador existem, mas ainda não há recurso de negócio que as use.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
-- O frontend (React) tem tela de entrada, verificação da sessão, uma área autenticada simples (usuário e funções) e saída. É integrado à API real.
+- O frontend (React) tem tela de entrada, verificação da sessão, uma área autenticada simples (usuário e funções no controle de conta) e saída, com erros gerais e resultados em notificações. É integrado à API real.
 
-**Ainda não existem:**
+**Planejado, ainda não existe:**
 - cadastros (perfis, lados), ordens de produção e demais módulos;
 - gestão de usuários, cadastro público, recuperação de senha e 2FA;
 - telas além da autenticação (a estrutura A/B e a tipografia ainda estão em avaliação; o visual atual é provisório);
@@ -28,6 +28,21 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 | TJ04 (fundação do frontend) e TJ06b (telas de entrada, sessão e saída) | Concluídas |
 | TJ05: prova interativa da interface | Não iniciada |
 | TJ07a/TJ07b, TJ08: perfis e lados (API e telas) e testes de ponta a ponta | Não iniciadas |
+
+## Telas
+
+Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e conta fictícia. Só a autenticação e a
+área de trabalho mínima existem; as demais telas são planejadas. Todas as capturas, inclusive as de erro, estão na
+[galeria de telas](docs/design/GALERIA.md).
+
+![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png)
+
+*Tela de entrada no desktop. A imagem é ilustrativa, gerada por IA.*
+
+| Erro de entrada | Controle de conta | Entrada no celular |
+|---|---|---|
+| ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Área de trabalho com o controle de conta aberto, mostrando usuário, função e o botão Sair](docs/imagens/area-de-trabalho-menu-conta-desktop.png) | ![Tela de entrada no celular, com faixa da marca no topo e formulário em largura total](docs/imagens/login-mobile.png) |
+| Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | Área de trabalho, ainda sem módulos, com o controle de conta aberto. | No celular, a imagem vira uma faixa e o formulário ocupa a largura toda. |
 
 ## Stack
 
@@ -55,7 +70,7 @@ backend/    API Spring Boot (Maven Wrapper)
 frontend/   interface React + TypeScript (Vite)
   src/api/          cliente HTTP (/api na mesma origem, CSRF) e contrato de autenticação
   src/sessao/       estado da sessão (TanStack Query) e caminho de retorno seguro
-  src/componentes/  componentes compartilhados (botão, campo, aviso, marca, moldura)
+  src/componentes/  componentes compartilhados (botão, campo, marca, controle de conta, moldura, notificações)
   src/paginas/      telas (entrar, área autenticada, indisponibilidade, não encontrada)
   e2e/              testes no navegador com o backend real (ambiente efêmero)
 infra/      PostgreSQL de desenvolvimento (Docker Compose)

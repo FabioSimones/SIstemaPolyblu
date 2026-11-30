@@ -30,8 +30,9 @@
 /docs/TRANSICAO-STACK.md
 /docs/arquitetura/
 /docs/funcional/
-# Auditoria, direção visual, pranchas, capturas e referências
-/docs/design/
+# Auditoria, direção visual, pranchas, capturas e referências (a galeria de telas é pública: o README aponta para ela)
+/docs/design/*
+!/docs/design/GALERIA.md
 
 # --- Banco antigo da T01 (operação local; o código .NET foi retirado) --
 # A implementação .NET de referência está numa cópia fora do repositório.
