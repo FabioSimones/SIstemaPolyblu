@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { focusManager } from '@tanstack/react-query'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -26,6 +26,10 @@ async function sairPeloMenu(u: ReturnType<typeof userEvent.setup>) {
   await u.click(await screen.findByRole('button', { name: /^Conta de / }))
   await u.click(screen.getByRole('button', { name: 'Sair' }))
 }
+
+/** Região única das notificações (Sonner): os resultados e erros gerais aparecem nela, não junto aos campos. */
+const regiaoDeNotificacoes = () => screen.getByRole('region', { name: 'Notificações (Alt+T)' })
+const notificacao = async () => within(regiaoDeNotificacoes()).findByRole('listitem')
 
 async function simularVoltaAJanela() {
   await act(async () => {
@@ -59,8 +63,7 @@ describe('login', () => {
 
     await preencherEEnviar('supervisor', 'senha-errada')
 
-    const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Usuário ou senha incorretos')
+    expect(await notificacao()).toHaveTextContent('Usuário ou senha incorretos')
     expect(screen.getByLabelText('Senha')).toHaveValue('')
     expect(screen.getByLabelText('Usuário')).toHaveValue('supervisor')
     expect(screen.getByLabelText('Senha')).toHaveFocus()
@@ -110,7 +113,7 @@ describe('login', () => {
 
     await preencherEEnviar('supervisor', SENHA_CORRETA)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível')
+    expect(await notificacao()).toHaveTextContent('Servidor indisponível')
     expect(screen.getByLabelText('Senha')).toHaveValue('')
     expect(backend.quantas('POST /api/auth/login')).toBe(1)
   })
@@ -123,7 +126,7 @@ describe('login', () => {
 
     const u = await preencherEEnviar('supervisor', SENHA_CORRETA)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Proteção da página expirada')
+    expect(await notificacao()).toHaveTextContent('Proteção da página expirada')
     await waitFor(() => expect(backend.quantas('GET /api/auth/csrf')).toBe(1))
     expect(backend.quantas('POST /api/auth/login')).toBe(1)
 
@@ -132,6 +135,8 @@ describe('login', () => {
     await u.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
     expect(backend.quantas('POST /api/auth/login')).toBe(2)
+    // O erro da tentativa anterior não acompanha a pessoa para dentro da área autenticada.
+    await waitFor(() => expect(within(regiaoDeNotificacoes()).queryAllByRole('listitem')).toHaveLength(0))
   })
 
   it('só volta para caminhos internos depois do login (B12 a B14, parte da interface)', async () => {
@@ -156,7 +161,8 @@ describe('sessão', () => {
     const { roteador } = renderizar('/')
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
     expect(roteador.state.location.pathname).toBe('/entrar')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // A ausência esperada de sessão ao abrir a entrada não é erro: nenhuma notificação.
+    expect(within(regiaoDeNotificacoes()).queryByRole('listitem')).not.toBeInTheDocument()
   })
 
   it('expirada no servidor: volta à tela de entrada com aviso e o cache privado é limpo', async () => {
@@ -214,6 +220,7 @@ describe('logout', () => {
     await sairPeloMenu(u)
 
     expect(await screen.findByText('Você saiu do Polyline.')).toBeInTheDocument()
+    expect(within(regiaoDeNotificacoes()).getAllByRole('listitem')).toHaveLength(1) // anunciada uma vez
     expect(consultas.getQueryData(['privado', 'lista'])).toBeUndefined()
     const logout = backend.chamadas.find((c) => c.caminho === '/api/auth/logout')!
     expect(logout.cabecalhos.get('X-XSRF-TOKEN')).toBe('token-2') // o token emitido no login
@@ -247,9 +254,12 @@ describe('logout', () => {
 
     await sairPeloMenu(userEvent.setup())
 
-    const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Não foi possível sair')
-    expect(alerta).toHaveTextContent('Sua sessão continua aberta.')
+    const aviso = await notificacao()
+    expect(aviso).toHaveTextContent('Não foi possível sair')
+    expect(aviso).toHaveTextContent('Sua sessão continua aberta.')
+    // O controle de conta fecha (o painel aberto cobriria a notificação) e o foco vai para o título.
+    expect(screen.getByRole('button', { name: 'Conta de supervisor' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('heading', { name: 'Área de trabalho' })).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
     expect(screen.queryByText('Você saiu do Polyline.')).not.toBeInTheDocument()
   })

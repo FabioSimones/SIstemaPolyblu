@@ -1,0 +1,134 @@
+/* Região das notificações. A biblioteca injeta a própria folha (posição e movimento) depois desta no build; por isso
+   as regras que a substituem usam [data-sonner-*] para ganhar em especificidade, e não pela ordem. */
+.regiao[data-sonner-toaster] {
+  z-index: 4; /* abaixo do cabeçalho (5): o painel do controle de conta nunca fica coberto */
+  font-family: var(--fonte-interface);
+}
+
+/* Telas com cabeçalho: a notificação começa abaixo dele, longe do controle de conta. */
+:global(body:has([data-cabecalho])) .regiao[data-sonner-toaster][data-y-position='top'] {
+  top: calc(var(--altura-cabecalho) + 1rem);
+}
+
+/* 600 px é o ponto em que a biblioteca passa a ocupar a largura toda (valor fixo dela). */
+@media (max-width: 600px) {
+  :global(body:has([data-cabecalho])) .regiao[data-sonner-toaster][data-y-position='top'] {
+    top: calc(var(--altura-cabecalho) + 0.5rem);
+  }
+}
+
+/* Especificidade simples de propósito: no celular vale a largura total definida pela biblioteca. */
+.notificacao {
+  width: var(--width);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 0.875rem 0.5rem 0.875rem 1rem;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-painel-interno);
+  box-shadow:
+    0 1px 2px rgba(20, 20, 20, 0.08),
+    0 16px 40px -12px rgba(20, 20, 20, 0.28);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* Movimento da biblioteca (entra e sai pelo topo) mais curto: 400 ms → --dur-aviso. Com movimento reduzido, a folha
+   da biblioteca remove as transições. */
+.notificacao[data-sonner-toast] {
+  transition-duration: var(--dur-aviso);
+  transition-timing-function: var(--ease-out);
+}
+
+.notificacao[data-sonner-toast]:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Empilhadas atrás da primeira: só a borda aparece (sem texto vazando). */
+.notificacao[data-front='false'][data-expanded='false'] > * {
+  opacity: 0;
+}
+
+.icone {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  height: 1.4em;
+}
+
+/* Sinal em forma, não só cor: losango no erro, quadrado nos demais (como no antigo Aviso). */
+.sinal {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+.erro .sinal {
+  background: var(--cor-erro);
+  transform: rotate(45deg);
+}
+
+.sucesso .sinal {
+  background: var(--cor-sucesso);
+}
+
+.informacao .sinal {
+  background: var(--cor-marca);
+}
+
+.conteudo {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  gap: 0.125rem;
+}
+
+.titulo {
+  font-weight: 650;
+}
+
+.erro .titulo {
+  color: var(--cor-erro);
+}
+
+.descricao {
+  color: var(--cor-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.fechar {
+  position: relative;
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.375rem 0 -0.375rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--cor-texto-secundario);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-cor) ease,
+    color var(--dur-cor) ease;
+}
+
+.fechar:hover {
+  background: var(--cor-superficie-suave);
+  color: var(--cor-texto);
+}
+
+/* Alvo de toque de 44 px sem aumentar o círculo visível de 32 px. */
+.fechar::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem;
+}

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { senhaDasContasDeTeste } from './credenciais'
 
 // Integração com o backend REAL pelo proxy /api do Vite, com as contas fictícias criadas pela própria API.
@@ -18,6 +18,26 @@ async function entrar(pagina: Page, usuario: string, senha: string) {
 async function sair(pagina: Page) {
   await pagina.getByRole('button', { name: /^Conta de / }).click()
   await pagina.getByRole('button', { name: 'Sair' }).click()
+}
+
+/** A notificação visível (região única do Sonner), já no lugar final: mede depois da transição de entrada. */
+async function notificacao(pagina: Page) {
+  // A anterior da mesma operação sai (data-removed) quando a nova entra: nunca duas cópias ativas.
+  const item = pagina.getByRole('region', { name: 'Notificações (Alt+T)' }).locator('[data-sonner-toast]:not([data-removed="true"])')
+  await expect(item).toHaveCount(1)
+  await expect(item).toHaveAttribute('data-mounted', 'true')
+  await pagina.waitForTimeout(250) // transição de 180 ms
+  return item
+}
+
+/** A notificação não fica sobre nenhum dos alvos (campos, botões, controle de conta). */
+async function naoCobre(aviso: Locator, alvos: Locator[]) {
+  const a = (await aviso.boundingBox())!
+  for (const alvo of alvos) {
+    const b = (await alvo.boundingBox())!
+    const sobrepoe = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    expect(sobrepoe, `notificação sobre ${alvo.toString()}`).toBe(false)
+  }
 }
 
 async function semRolagemLateral(pagina: Page) {
@@ -55,7 +75,7 @@ test('login inválido: mensagem genérica, senha limpa e foco na senha; depois o
   await page.goto('/entrar')
   await entrar(page, 'operador', 'senha-errada-do-teste')
 
-  await expect(page.getByRole('alert')).toContainText('Usuário ou senha incorretos')
+  await expect(await notificacao(page)).toContainText('Usuário ou senha incorretos')
   await expect(page.getByLabel('Senha')).toHaveValue('')
   await expect(page.getByLabel('Senha')).toBeFocused()
 
@@ -182,4 +202,55 @@ test('API indisponível na verificação inicial: informa e permite tentar de no
   await page.unroute('**/api/auth/eu')
   await page.getByRole('button', { name: 'Tentar de novo' }).click()
   await expect(page).toHaveURL(/\/entrar$/)
+})
+
+test('notificação de erro na entrada: não cobre campos nem botão (também em janela baixa), não move a página, não toma o foco e fecha pelo botão', async ({ page }) => {
+  await page.goto('/entrar')
+  const largura = page.viewportSize()!.width
+  const alvos = [page.getByLabel('Usuário'), page.getByLabel('Senha'), page.getByRole('button', { name: 'Entrar' })]
+
+  // 560 px de altura: janela baixa no desktop e, no celular, a área que sobra com o teclado virtual aberto.
+  for (const altura of [page.viewportSize()!.height, 700, 560]) {
+    await page.setViewportSize({ width: largura, height: altura })
+    const antes = await page.getByLabel('Usuário').boundingBox()
+    await Promise.all([page.waitForResponse('**/api/auth/login'), entrar(page, 'operador', 'senha-errada-do-teste')])
+    const aviso = await notificacao(page)
+    await expect(aviso).toContainText('Usuário ou senha incorretos')
+    await naoCobre(aviso, alvos)
+    expect(await page.getByLabel('Usuário').boundingBox()).toEqual(antes)
+    await expect(page.getByLabel('Senha')).toBeFocused()
+  }
+
+  await page.getByRole('button', { name: 'Fechar notificação' }).click()
+  await expect(page.getByRole('region', { name: 'Notificações (Alt+T)' }).getByRole('listitem')).toHaveCount(0)
+
+  // Login correto no fim: zera o contador de tentativas da conta.
+  await page.getByLabel('Senha').fill(SENHA!)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
+})
+
+test('falha ao sair: notificação abaixo do cabeçalho, controle de conta fechado e, reaberto, o painel fica por cima', async ({ page }) => {
+  await page.goto('/entrar')
+  await entrar(page, 'supervisor', SENHA!)
+  await expect(page.getByRole('heading', { name: 'Área de trabalho' })).toBeVisible()
+
+  await page.route('**/api/auth/logout', (rota) => rota.abort('connectionrefused'))
+  await sair(page)
+  const aviso = await notificacao(page)
+  await expect(aviso).toContainText('Não foi possível sair')
+  const conta = page.getByRole('button', { name: 'Conta de supervisor' })
+  await expect(conta).toHaveAttribute('aria-expanded', 'false')
+  await naoCobre(aviso, [conta, page.locator('header')])
+
+  await conta.click()
+  const botaoSair = page.getByRole('button', { name: 'Sair' })
+  await expect(botaoSair).toBeVisible()
+  const b = (await botaoSair.boundingBox())!
+  const noTopo = await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x!, y!)?.closest('[aria-label="Sua conta"]')), [b.x + b.width / 2, b.y + b.height / 2])
+  expect(noTopo).toBe(true)
+
+  await page.unroute('**/api/auth/logout')
+  await botaoSair.click()
+  await expect(page.getByText('Você saiu do Polyline.')).toBeVisible()
 })

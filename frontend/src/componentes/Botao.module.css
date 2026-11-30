@@ -1,10 +1,11 @@
+/* Botões em pílula (mesma forma dos controles de navegação), com 50 px de altura. */
 .botao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.875rem;
-  min-height: var(--altura-controle);
-  border-radius: var(--raio-botao);
+  gap: 1rem;
+  min-height: var(--altura-botao);
+  border-radius: var(--raio-pilula);
   border: 1px solid transparent;
   font-family: var(--fonte-interface);
   font-weight: 600;
@@ -29,9 +30,23 @@
   cursor: progress;
 }
 
-/* Primário: grafite (17,4:1 com texto branco) com o detalhe laranja da Polyblu. */
+/* Texto normal e texto de envio empilhados: o botão reserva a largura do maior e não muda de tamanho. */
+.rotulo {
+  display: inline-grid;
+}
+
+.rotulo > * {
+  grid-area: 1 / 1;
+}
+
+.rotulo > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+/* Primário: grafite (17,4:1 com texto branco) com o detalhe laranja da Polyblu, agora um círculo de 36 px com recuo
+   igual em cima, embaixo e à direita (6 px + 1 px de borda), para acompanhar a pílula: 36 + 12 + 2 = 50 px. */
 .primario {
-  padding: 0.4375rem 0.4375rem 0.4375rem 1.125rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.5rem;
   background: var(--cor-texto);
   color: #ffffff;
 }
@@ -44,23 +59,22 @@
   background: #2e2e2c;
 }
 
-.quadradinho {
+.detalhe {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--raio-detalhe);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
   background: var(--cor-marca);
   flex: none;
-  transition: transform var(--dur-cor) var(--ease-out);
 }
 
-/* Enquanto envia, o quadradinho mostra um traço que corre (indica atividade sem spinner girando). */
-.primario[aria-disabled='true'] .quadradinho svg {
+/* Enquanto envia, o círculo mostra um traço que corre (indica atividade sem spinner girando). */
+.primario[aria-disabled='true'] .detalhe svg {
   opacity: 0;
 }
 
-.primario[aria-disabled='true'] .quadradinho {
+.primario[aria-disabled='true'] .detalhe {
   background:
     linear-gradient(90deg, transparent 0 35%, rgba(255, 255, 255, 0.85) 35% 65%, transparent 65% 100%) no-repeat,
     var(--cor-marca);
@@ -75,15 +89,9 @@
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .primario:hover:not([aria-disabled='true']) .quadradinho {
-    transform: translateX(3px);
-  }
-}
-
 /* Secundário: contorno, sem o detalhe laranja (o laranja marca só a ação principal). */
 .secundario {
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 1.25rem;
   background: var(--cor-superficie);
   color: var(--cor-texto);
   border-color: var(--cor-borda-campo);
@@ -95,8 +103,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .botao,
-  .quadradinho {
+  .botao {
     transition:
       background-color var(--dur-cor) ease,
       border-color var(--dur-cor) ease,
@@ -107,11 +114,7 @@
     transform: none;
   }
 
-  .primario:hover .quadradinho {
-    transform: none;
-  }
-
-  .primario[aria-disabled='true'] .quadradinho {
+  .primario[aria-disabled='true'] .detalhe {
     animation: none;
     background-position: 50% 50%, 0 0;
   }

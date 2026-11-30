@@ -55,15 +55,15 @@
   --fonte-titulo: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --fonte-interface: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
-  /* Raios por papel: navegação em pílula, botões e campos retos, painéis arredondados */
+  /* Raios por papel: botões e controles de navegação em pílula, campos retos, painéis arredondados */
   --raio-pilula: 999px;
-  --raio-botao: 6px;
   --raio-campo: 4px;
-  --raio-detalhe: 3px;
   --raio-painel: 20px;
   --raio-painel-interno: 12px;
 
-  --altura-controle: 2.875rem; /* 46 px: alvo de toque confortável */
+  --altura-controle: 2.875rem; /* 46 px: campos, alvo de toque confortável */
+  --altura-botao: 3.125rem; /* 50 px: botões em pílula */
+  --altura-cabecalho: 4.25rem; /* 68 px: cabeçalho das telas internas (as notificações começam abaixo) */
 
   /* Movimento (seção 11.4 e referências de Emil Kowalski): curto, só onde há propósito. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

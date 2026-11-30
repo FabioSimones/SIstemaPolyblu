@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { ErroApi, MENSAGENS } from '../api/cliente'
 import type { UsuarioAutenticado } from '../api/autenticacao'
-import { Aviso } from '../componentes/Aviso'
 import { MenuDaConta } from '../componentes/MenuDaConta'
 import { Moldura } from '../componentes/Moldura'
+import { notificar } from '../componentes/Notificacoes'
 import { useSair } from '../sessao/Sessao'
 import estilos from './PaginaInicio.module.css'
 
@@ -13,7 +13,6 @@ import estilos from './PaginaInicio.module.css'
  */
 export function PaginaInicio({ usuario }: { usuario: UsuarioAutenticado }) {
   const sair = useSair()
-  const refAviso = useRef<HTMLDivElement>(null)
   const refTitulo = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -21,21 +20,19 @@ export function PaginaInicio({ usuario }: { usuario: UsuarioAutenticado }) {
     refTitulo.current?.focus() // anuncia a troca de tela depois do login
   }, [])
 
+  // Falha ao sair (a sessão já expirada é tratada pela tela de entrada): notificação e foco no título, o que fecha o
+  // controle de conta, cujo painel aberto cobriria a notificação. Cada falha é um erro novo e é anunciada uma vez.
   useEffect(() => {
-    if (sair.isError) refAviso.current?.focus()
-  }, [sair.isError])
-
-  const erroAoSair = sair.error instanceof ErroApi && sair.error.tipo !== 'nao-autenticado' ? sair.error : sair.error ? new ErroApi('inesperado', null, MENSAGENS.inesperado) : null
+    const erro = sair.error
+    if (!erro || (erro instanceof ErroApi && erro.tipo === 'nao-autenticado')) return
+    const mensagem = erro instanceof ErroApi ? erro.message : MENSAGENS.inesperado
+    refTitulo.current?.focus()
+    notificar('sessao', { tipo: 'erro', titulo: 'Não foi possível sair', descricao: `${mensagem} Sua sessão continua aberta.` })
+  }, [sair.error])
 
   return (
     <Moldura direita={<MenuDaConta usuario={usuario.usuario} roles={usuario.roles} saindo={sair.isPending} aoSair={() => sair.mutate()} />}>
       <div className={estilos.area}>
-        {erroAoSair && (
-          <Aviso ref={refAviso} tipo="erro" titulo="Não foi possível sair">
-            {erroAoSair.message} Sua sessão continua aberta.
-          </Aviso>
-        )}
-
         <h1 id="titulo-inicio" ref={refTitulo} tabIndex={-1} className={estilos.titulo}>
           Área de trabalho
         </h1>

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ErroApi, MENSAGENS } from '../api/cliente'
-import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Marca } from '../componentes/Marca'
+import { fecharNotificacoes, notificar } from '../componentes/Notificacoes'
 import { caminhoDeRetornoSeguro } from '../sessao/retorno'
-import { useEntrar, useMotivoDeSaida, useSessao } from '../sessao/Sessao'
+import { useEntrar, useMotivoDeSaida, useSessao, type MotivoDeSaida } from '../sessao/Sessao'
 import imagemDaMarca from '../assets/fotos/forro-pvc-ilustrativo.png'
 import estilos from './PaginaEntrar.module.css'
 
@@ -23,7 +23,6 @@ export function PaginaEntrar() {
   const [usuario, setUsuario] = useState('')
   const [senha, setSenha] = useState('')
   const [erros, setErros] = useState<ErrosDosCampos>({})
-  const [erroDoEnvio, setErroDoEnvio] = useState<ErroApi | null>(null)
   const refUsuario = useRef<HTMLInputElement>(null)
   const refSenha = useRef<HTMLInputElement>(null)
   const refTitulo = useRef<HTMLHeadingElement>(null)
@@ -34,9 +33,14 @@ export function PaginaEntrar() {
     document.title = 'Entrar — Polyline'
   }, [])
 
-  // Ao chegar depois de sair ou de a sessão expirar, o foco vai para o título (o aviso vem logo abaixo).
+  // Ao chegar depois de sair ou de a sessão expirar, o foco vai para o título e o motivo vem numa notificação.
+  // A referência evita repetir a notificação quando o efeito roda de novo (StrictMode) para o mesmo motivo.
+  const motivoAvisado = useRef<MotivoDeSaida>(null)
   useEffect(() => {
-    if (motivo) refTitulo.current?.focus()
+    if (!motivo || motivoAvisado.current === motivo) return
+    motivoAvisado.current = motivo
+    refTitulo.current?.focus()
+    notificar('sessao', motivo === 'saiu' ? { tipo: 'sucesso', titulo: 'Você saiu do Polyline.' } : { tipo: 'informacao', titulo: 'Sessão expirada', descricao: MENSAGENS['nao-autenticado'] })
   }, [motivo])
 
   if (sessao.data) return <Navigate to={retorno} replace />
@@ -58,7 +62,6 @@ export function PaginaEntrar() {
       return
     }
 
-    setErroDoEnvio(null)
     enviando.current = true
     entrar.mutate(
       { usuario: usuario.trim(), senha },
@@ -67,12 +70,15 @@ export function PaginaEntrar() {
           enviando.current = false
         },
         onSuccess: () => {
+          fecharNotificacoes('sessao') // um erro anterior ou o "Você saiu" não acompanham a pessoa para dentro
           setSenha('')
           entrar.reset()
           navegar(retorno, { replace: true })
         },
         onError: (erro) => {
-          setErroDoEnvio(erro instanceof ErroApi ? erro : new ErroApi('inesperado', null, MENSAGENS.inesperado))
+          const falha = erro instanceof ErroApi ? erro : new ErroApi('inesperado', null, MENSAGENS.inesperado)
+          const bloqueio = falha.tipo === 'credenciais' ? ' Depois de 5 tentativas erradas seguidas, o acesso fica bloqueado por 5 minutos.' : ''
+          notificar('sessao', { tipo: 'erro', titulo: tituloDoErro(falha), descricao: falha.message + bloqueio })
           // A senha não fica no formulário nem na operação de login depois de uma falha; o foco volta para ela.
           setSenha('')
           entrar.reset()
@@ -101,15 +107,6 @@ export function PaginaEntrar() {
           </h1>
           <p className={estilos.instrucao}>Informe seu usuário e sua senha.</p>
 
-          {motivo === 'expirada' && !erroDoEnvio && <Aviso tipo="informacao">{MENSAGENS['nao-autenticado']}</Aviso>}
-          {motivo === 'saiu' && !erroDoEnvio && <Aviso tipo="sucesso">Você saiu do Polyline.</Aviso>}
-          {erroDoEnvio && (
-            <Aviso id="erro-do-envio" tipo="erro" titulo={tituloDoErro(erroDoEnvio)}>
-              {erroDoEnvio.message}
-              {erroDoEnvio.tipo === 'credenciais' && ' Depois de 5 tentativas erradas seguidas, o acesso fica bloqueado por 5 minutos.'}
-            </Aviso>
-          )}
-
           <form className={estilos.formulario} onSubmit={enviar} noValidate>
             <Campo
               ref={refUsuario}
@@ -135,7 +132,6 @@ export function PaginaEntrar() {
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               erro={erros.senha}
-              descritoPor={erroDoEnvio ? 'erro-do-envio' : undefined}
               autoComplete="current-password"
               maxLength={200}
               required

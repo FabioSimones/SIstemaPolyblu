@@ -10,7 +10,8 @@ import estilos from './Moldura.module.css'
 export function Moldura({ direita, children }: { direita?: ReactNode; children: ReactNode }) {
   return (
     <div className={estilos.moldura}>
-      <header className={estilos.cabecalho}>
+      {/* data-cabecalho: as notificações começam abaixo deste cabeçalho (Notificacoes.module.css). */}
+      <header className={estilos.cabecalho} data-cabecalho>
         <div className={estilos.faixa}>
           <Marca />
           {import.meta.env.DEV && <span className={estilos.ambiente}>Desenvolvimento</span>}
