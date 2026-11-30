@@ -1,4 +1,4 @@
-/* Entrada: zona de marca (fotografia industrial em grafite) + título, instrução e campos numa só coluna, sem cartão. */
+/* Entrada: zona de marca (imagem ilustrativa de forro de PVC) + título, instrução e campos numa só coluna, sem cartão. */
 .pagina {
   min-height: 100dvh;
   display: grid;
@@ -18,41 +18,16 @@
   isolation: isolate;
 }
 
-/* Tratamento de cor: a foto (já em tons de cinza) escurece para o grafite da marca; o laranja só tira o cinza frio. */
+/* Imagem sem filtro nem sobreposição no desktop: o branco do PVC fica como está, e o fundo grafite da própria imagem
+   sustenta marca (≥ 4,1:1, texto grande), chip (≥ 6,4:1) e lema (≥ 8,9:1) de 1024 a 1920 px (medido em 2026-11-29). */
 .foto {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 30% 40%;
-  z-index: -2;
-  filter: contrast(1.12) brightness(0.62);
-}
-
-.marcaPainel::before,
-.marcaPainel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+  object-position: 50% 40%;
   z-index: -1;
-}
-
-.marcaPainel::before {
-  background: var(--cor-marca);
-  mix-blend-mode: soft-light;
-  opacity: 0.1;
-}
-
-/* Escurece o alto (marca) e a base (lema) para o texto claro manter contraste. */
-.marcaPainel::after {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--cor-carvao) 70%, transparent) 0%,
-    transparent 24%,
-    transparent 50%,
-    color-mix(in srgb, var(--cor-carvao) 92%, transparent) 88%
-  );
 }
 
 .marcaTopo {
@@ -151,27 +126,37 @@
     min-height: 0;
     grid-template-rows: auto auto;
     align-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem;
     height: 6.875rem;
-    padding: 1rem 1.25rem 1.125rem;
+    padding: 0.875rem 1.25rem 1rem;
   }
 
+  /* Recorte ampliado e ancorado à direita: na faixa aparecem de perto os canais e o encaixe da ponta do forro. */
   .foto {
-    object-position: 40% 42%;
+    inset: 0 0 auto auto;
+    width: max(40rem, 100%); /* em faixas largas a borda da imagem não aparece (evita emenda de tom) */
+    height: auto;
+    translate: 0 -40%; /* proporcional à imagem: a faixa mostra sempre a altura dos canais e encaixes */
   }
 
+  /* O texto fica à esquerda, sobre grafite; a sobreposição some antes do forro. */
   .marcaPainel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--cor-carvao) 82%, transparent) 0%,
-      color-mix(in srgb, var(--cor-carvao) 45%, transparent) 100%
+      color-mix(in srgb, var(--cor-carvao) 92%, transparent) 0,
+      color-mix(in srgb, var(--cor-carvao) 88%, transparent) 13.5rem,
+      transparent 18rem
     );
   }
 
   .lema {
-    max-width: none;
+    max-width: 11.5rem;
     font-size: 0.9375rem;
-    line-height: 1.3;
+    line-height: 1.2;
     letter-spacing: 0;
   }
 

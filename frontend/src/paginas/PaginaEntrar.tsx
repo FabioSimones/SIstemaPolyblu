@@ -7,7 +7,7 @@ import { Campo } from '../componentes/Campo'
 import { Marca } from '../componentes/Marca'
 import { caminhoDeRetornoSeguro } from '../sessao/retorno'
 import { useEntrar, useMotivoDeSaida, useSessao } from '../sessao/Sessao'
-import fotoDaLinha from '../assets/fotos/filme-entre-rolos.jpg'
+import imagemDaMarca from '../assets/fotos/forro-pvc-ilustrativo.png'
 import estilos from './PaginaEntrar.module.css'
 
 type ErrosDosCampos = { usuario?: string; senha?: string }
@@ -85,8 +85,8 @@ export function PaginaEntrar() {
   return (
     <div className={estilos.pagina}>
       <aside className={estilos.marcaPainel}>
-        {/* Foto decorativa de domínio público; origem e tratamento em assets/fotos/ORIGEM.md. */}
-        <img className={estilos.foto} src={fotoDaLinha} alt="" width={1100} height={1712} fetchPriority="high" />
+        {/* Imagem ilustrativa gerada por IA, decorativa; origem em assets/fotos/ORIGEM.md. */}
+        <img className={estilos.foto} src={imagemDaMarca} alt="" width={1122} height={1402} fetchPriority="high" />
         <div className={estilos.marcaTopo}>
           <Marca variante="clara" />
           {import.meta.env.DEV && <span className={estilos.ambiente}>Desenvolvimento</span>}

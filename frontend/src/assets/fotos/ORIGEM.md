@@ -1,20 +1,24 @@
-# Fotografias da interface
+# Imagens da interface
 
-Escolha da revisão visual focada da TJ06b (2026-11-29), **sujeita à avaliação do Fábio**. Se a Polyblu autorizar
-fotos da própria fábrica, elas devem substituir esta.
-
-## `filme-entre-rolos.jpg`
+## `forro-pvc-ilustrativo.png` (tela de entrada, desde 2026-11-29)
 
 | Item | Registro |
 |---|---|
-| O que mostra | Filme plástico (saran) passando por um anel de rolos guia durante a produção, fábrica da Dow Chemical Company em Midland, Michigan (EUA), década de 1950 |
-| Autoria | Dow Chemical Company; fotógrafo Torkel Korling |
-| Acervo | Science History Institute (Filadélfia), doado à Wikimedia Commons via Digital Public Library of America (PA Digital) |
-| Página de origem | https://commons.wikimedia.org/wiki/File:Saran_bubble_at_Dow_Chemical_Company_-_DPLA_-_c335797d5f751d49a88d01bf76a102df.jpg |
-| Arquivo original | https://upload.wikimedia.org/wikipedia/commons/f/f0/Saran_bubble_at_Dow_Chemical_Company_-_DPLA_-_c335797d5f751d49a88d01bf76a102df.jpg (5625 × 4418, SHA-256 `feaa8e9b30f239805e9f38e84457fa8b7c325f1f1e29e6697646a0f7db3d0cb9`) |
-| Direito de uso | "No known copyright restrictions" (declaração de direitos do acervo, exibida na página da Commons; atribuição não exigida). Consultado em 2026-11-29 |
-| Alterações nossas | Recorte da região do anel, dos rolos e do filme (x 223, y 176, 2578 × 4013 px do original), sem a borda do papel e **sem o rosto do operário** que aparece na foto; tons de cinza (luminância Rec. 601); redução para 1100 × 1712; JPEG qualidade 74, sem metadados. Feito com System.Drawing do Windows (nada instalado) |
-| SHA-256 do arquivo do projeto | `11ad232c4accc21709155850b2cb5517e85e07194b7803c198a4acd0609d3591` |
+| O que mostra | Três réguas de forro de PVC branco empilhadas sobre fundo grafite, com as pontas cortadas mostrando os canais internos e os encaixes |
+| Natureza | **Imagem ilustrativa gerada por IA.** Não é fotografia, não mostra um produto, uma fábrica ou um equipamento da Polyblu, e não tem fotógrafo |
+| Procedência | Fornecida pelo Fábio em 2026-11-29. O manifesto C2PA embutido no arquivo declara: gerada pelo ChatGPT (`gpt-image`, "OpenAI Media Service API"), `digitalSourceType` = `trainedAlgorithmicMedia`, criada em 2026-11-29T22:31:20Z, com marca d'água invisível (`c2pa.watermarked.unbound`); assinatura OpenAI/Trufo. O manifesto não contém o texto do pedido nem dados pessoais |
+| Direito de uso | A definir pelo Fábio conforme os termos do serviço que a gerou (pendência registrada em `docs/design/02-DIRECAO-VISUAL.md`, seção 14) |
+| Arquivo | PNG 1122 × 1402, 1 880 190 bytes, usado sem alteração (o manifesto C2PA foi mantido) |
+| SHA-256 | `590ac4a07c685cfc150367e883072f597d72cc35cf11a9d3e92e12afc4075f2b` |
 
-O tom grafite e o detalhe laranja vêm do CSS (`PaginaEntrar.module.css`), não do arquivo.
-A foto é decorativa (`alt=""`): não representa a Polyblu, um equipamento dela nem dados do sistema.
+Tratamento (em `frontend/src/paginas/PaginaEntrar.module.css`, não no arquivo): sem filtro de cor, para preservar o
+branco do PVC. No desktop não há sobreposição, porque o fundo grafite da própria imagem garante o contraste do texto.
+Na faixa do celular a imagem é ampliada e ancorada à direita, mostrando os canais e o encaixe de perto, e há um
+gradiente grafite só atrás do texto, à esquerda.
+A imagem é decorativa (`alt=""`).
+
+## Histórico
+
+`filme-entre-rolos.jpg` (foto da Dow Chemical, década de 1950, acervo do Science History Institute, "No known copyright
+restrictions") foi usada de 2026-11-29 até a troca no mesmo dia e saiu do projeto. O registro completo dela está no
+histórico do Git deste arquivo e em `docs/design/02-DIRECAO-VISUAL.md`, seção 13.
