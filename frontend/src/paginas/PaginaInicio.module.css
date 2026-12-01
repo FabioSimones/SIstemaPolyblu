@@ -13,11 +13,55 @@
   background: linear-gradient(var(--cor-marca), var(--cor-marca)) top left / 2rem 3px no-repeat;
 }
 
-/* Estado atual: a área onde os módulos vão aparecer, ainda vazia. Borda tracejada = espaço reservado, não conteúdo. */
+/* Acesso ao módulo disponível. */
+.modulo {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: 40rem;
+  margin-top: 0.25rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-painel-interno);
+  background: var(--cor-superficie);
+}
+
+.nomeModulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.texto {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-pilula);
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease;
+}
+
+.abrir:hover {
+  background: var(--cor-superficie-suave);
+  border-color: var(--cor-texto);
+}
+
+/* Módulos ainda indisponíveis. Borda tracejada = espaço reservado, não conteúdo. */
 .vazio {
   max-width: none;
-  margin: 0.25rem 0 0;
-  padding: 1.25rem 1.5rem;
+  margin: 0;
+  padding: 1rem 1.5rem;
   border: 1.5px dashed var(--cor-borda-campo);
   border-radius: var(--raio-painel-interno);
   color: var(--cor-texto-secundario);

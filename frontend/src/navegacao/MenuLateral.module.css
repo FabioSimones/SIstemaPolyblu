@@ -1,0 +1,103 @@
+/* Fica parado abaixo do cabeçalho enquanto o conteúdo rola. */
+.lateral {
+  position: sticky;
+  top: var(--altura-cabecalho);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 16.5rem; /* "Lâminas e acabamentos" numa linha */
+  height: calc(100dvh - var(--altura-cabecalho));
+  padding: 1.25rem 0.75rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--cor-linha);
+  background: var(--cor-superficie);
+}
+
+.recolher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease;
+}
+
+.recolher:hover {
+  background: var(--cor-superficie-suave);
+  border-color: var(--cor-borda-campo);
+  color: var(--cor-texto);
+}
+
+.recolher svg {
+  flex: none;
+}
+
+/* Recolher só existe com um ponteiro capaz de hover (mouse, trackpad): recolhido, o nome da função aparece no hover
+   ou no foco. Só com toque (tablet na horizontal), o menu fica sempre expandido e o botão some. */
+@media (any-hover: hover) {
+  /* Recolhido: faixa de ícones. Sem rolagem própria, para as etiquetas dos ícones poderem sair da faixa. */
+  .lateral[data-recolhido='true'] {
+    width: 4.5rem;
+    align-items: center;
+    overflow: visible;
+  }
+
+  .lateral[data-recolhido='true'] .recolher {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .lateral[data-recolhido='true'] .recolher svg {
+    transform: scaleX(-1);
+  }
+
+  /* Mesma etiqueta dos ícones do menu (Listas.module.css). */
+  .lateral[data-recolhido='true'] .rotulo {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.625rem);
+    z-index: 6;
+    padding: 0.375rem 0.625rem;
+    border-radius: 8px;
+    background: var(--cor-carvao);
+    color: var(--cor-sobre-carvao);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    translate: 0 -50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-cor) ease;
+  }
+
+  .lateral[data-recolhido='true'] .recolher:hover .rotulo,
+  .lateral[data-recolhido='true'] .recolher:focus-visible .rotulo {
+    opacity: 1;
+  }
+}
+
+@media (any-hover: none) {
+  .recolher {
+    display: none;
+  }
+}
+
+/* Abaixo de 64 rem as funções ficam no painel do cabeçalho (PainelDeNavegacao). */
+@media (max-width: 63.99rem) {
+  .lateral {
+    display: none;
+  }
+}

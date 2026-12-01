@@ -1,0 +1,27 @@
+/* Celular e tablet: o nome do módulo atual fica no cabeçalho, ao lado da marca (separado por um traço). */
+.moduloAtual {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--cor-linha);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra {
+  display: none;
+  margin-left: 1rem;
+}
+
+/* Computador: barra de módulos no cabeçalho; o nome do módulo já aparece destacado nela. */
+@media (min-width: 64rem) {
+  .moduloAtual {
+    display: none;
+  }
+
+  .barra {
+    display: block;
+  }
+}

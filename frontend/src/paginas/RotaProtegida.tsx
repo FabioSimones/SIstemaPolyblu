@@ -4,7 +4,7 @@ import { ErroApi, MENSAGENS } from '../api/cliente'
 import { Botao } from '../componentes/Botao'
 import { Moldura } from '../componentes/Moldura'
 import { useSessao } from '../sessao/Sessao'
-import { PaginaInicio } from './PaginaInicio'
+import { AreaAutenticada } from './AreaAutenticada'
 import estilos from './RotaProtegida.module.css'
 
 /**
@@ -57,5 +57,5 @@ export function RotaProtegida() {
     return <Navigate to={para} replace />
   }
 
-  return <PaginaInicio usuario={sessao.data} />
+  return <AreaAutenticada usuario={sessao.data} />
 }

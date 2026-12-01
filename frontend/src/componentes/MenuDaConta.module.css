@@ -158,8 +158,21 @@
   }
 }
 
+/* Celular: o cabeçalho também tem o botão de menu e o nome do módulo; fica a inicial. O nome continua no nome
+   acessível do botão ("Conta de …") e no painel. */
 @media (max-width: 30rem) {
+  .gatilho {
+    gap: 0.375rem;
+    padding-right: 0.625rem;
+  }
+
   .nome {
-    max-width: 7rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

@@ -1,0 +1,151 @@
+.abrir {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  margin-left: -0.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--cor-texto);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-cor) ease;
+}
+
+.abrir:hover {
+  background: var(--cor-superficie-suave);
+}
+
+/* Painel à esquerda, na altura toda; o fundo escurecido à direita continua visível e fecha ao toque. */
+.painel {
+  width: min(22rem, calc(100vw - 3.5rem));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 0 40px -8px rgba(20, 20, 20, 0.35);
+  transition:
+    opacity var(--dur-abrir) var(--ease-out),
+    transform var(--dur-abrir) var(--ease-out);
+}
+
+.painel::backdrop {
+  background: rgba(20, 20, 20, 0.4);
+  transition: opacity var(--dur-abrir) ease;
+}
+
+/* Entrada pelo ponteiro: surge da esquerda. Saída e comandos de teclado: imediatos. */
+@starting-style {
+  .painel[open] {
+    opacity: 0;
+    transform: translateX(-0.75rem);
+  }
+
+  .painel[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.painel[data-instantaneo='true'],
+.painel[data-instantaneo='true']::backdrop {
+  transition: none;
+}
+
+/* Trava a rolagem da página enquanto o painel está aberto (o fundo já está inerte pelo <dialog> modal). */
+:global(html:has(dialog[open])) {
+  overflow: hidden;
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: 100%;
+  padding: 0.75rem 1rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.fechar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.25rem;
+  padding: 0;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.fechar:hover {
+  background: var(--cor-superficie-suave);
+}
+
+.inicio {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-pilula);
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.inicio[aria-current='page'] {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca);
+}
+
+.secao {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subtitulo {
+  margin: 0;
+  padding-inline: 0.875rem;
+  font-family: var(--fonte-interface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--cor-texto-secundario);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .painel[open] {
+      transform: none;
+    }
+  }
+}
+
+/* No computador a navegação fica no cabeçalho e no menu lateral. */
+@media (min-width: 64rem) {
+  .abrir {
+    display: none;
+  }
+}

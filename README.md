@@ -9,12 +9,13 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 - Expõe a verificação de saúde e a autenticação por sessão com proteção CSRF (`/api/auth`).
 - As roles Admin, Gerente, Supervisor e Operador existem, mas ainda não há recurso de negócio que as use.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
-- O frontend (React) tem tela de entrada, verificação da sessão, uma área autenticada simples (usuário e funções no controle de conta) e saída, com erros gerais e resultados em notificações. É integrado à API real.
+- O frontend (React) tem tela de entrada, verificação da sessão, área de trabalho, controle de conta e saída, com erros gerais e resultados em notificações. É integrado à API real.
+- Navegação por módulos: Laminação no cabeçalho (os demais módulos aparecem como "Em breve") e menu lateral com as funções da Laminação; no celular, um painel único aberto pelo botão de menu. As páginas das funções só informam que ainda não estão disponíveis.
 
 **Planejado, ainda não existe:**
-- cadastros (perfis, lados), ordens de produção e demais módulos;
+- as funções da Laminação (ordens de produção, conferência, cadastros de perfis, cores da base e lâminas) e os demais módulos;
 - gestão de usuários, cadastro público, recuperação de senha e 2FA;
-- telas além da autenticação (a estrutura A/B e a tipografia ainda estão em avaliação; o visual atual é provisório);
+- composição das telas de trabalho (listas, detalhes, densidade) e tipografia definitiva, ainda em avaliação;
 - integração contínua (CI);
 - implantação.
 
@@ -31,18 +32,18 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 
 ## Telas
 
-Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e conta fictícia. Só a autenticação e a
-área de trabalho mínima existem; as demais telas são planejadas. Todas as capturas, inclusive as de erro, estão na
-[galeria de telas](docs/design/GALERIA.md).
+Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e conta fictícia. Existem a autenticação,
+a área de trabalho e a navegação por módulos; as funções da Laminação e os demais módulos são planejados. Todas as
+capturas, inclusive as de erro e do menu recolhido, estão na [galeria de telas](docs/design/GALERIA.md).
 
-![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png)
+![Laminação no desktop: módulo destacado no cabeçalho, menu lateral com as funções e a página Ordens de produção, que informa que a função ainda não está disponível](docs/imagens/laminacao-desktop.png)
 
-*Tela de entrada no desktop. A imagem é ilustrativa, gerada por IA.*
+*Laminação no desktop: módulos no cabeçalho e funções no menu lateral. As funções ainda não existem, e a página diz isso.*
 
-| Erro de entrada | Controle de conta | Entrada no celular |
+| Entrada | Erro de entrada | Menu no celular |
 |---|---|---|
-| ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Área de trabalho com o controle de conta aberto, mostrando usuário, função e o botão Sair](docs/imagens/area-de-trabalho-menu-conta-desktop.png) | ![Tela de entrada no celular, com faixa da marca no topo e formulário em largura total](docs/imagens/login-mobile.png) |
-| Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | Área de trabalho, ainda sem módulos, com o controle de conta aberto. | No celular, a imagem vira uma faixa e o formulário ocupa a largura toda. |
+| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu aberto no celular com a área de trabalho, os módulos e as funções da Laminação](docs/imagens/laminacao-menu-aberto-mobile.png) |
+| Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, um único painel reúne módulos e funções. |
 
 ## Stack
 
@@ -71,7 +72,8 @@ frontend/   interface React + TypeScript (Vite)
   src/api/          cliente HTTP (/api na mesma origem, CSRF) e contrato de autenticação
   src/sessao/       estado da sessão (TanStack Query) e caminho de retorno seguro
   src/componentes/  componentes compartilhados (botão, campo, marca, controle de conta, moldura, notificações)
-  src/paginas/      telas (entrar, área autenticada, indisponibilidade, não encontrada)
+  src/navegacao/    módulos, funções da Laminação, menu lateral e painel do celular
+  src/paginas/      telas (entrar, área de trabalho, funções, indisponibilidade, não encontrada)
   e2e/              testes no navegador com o backend real (ambiente efêmero)
 infra/      PostgreSQL de desenvolvimento (Docker Compose)
 ```
