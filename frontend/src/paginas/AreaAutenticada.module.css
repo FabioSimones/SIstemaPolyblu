@@ -25,3 +25,17 @@
     display: block;
   }
 }
+
+@media (max-width: 80rem) {
+  .barra {
+    margin-left: 0;
+  }
+}
+
+/* Texto grande para a tela (contêiner do cabeçalho, Moldura.module.css): recuo em px; o nome encolhe com reticências
+   e continua inteiro para leitores de tela e no título do painel. */
+@container cabecalho (max-width: 15em) {
+  .moduloAtual {
+    padding-left: 8px;
+  }
+}

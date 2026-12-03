@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SENHA_CORRETA, SUPERVISOR, criarBackendFalso } from '../testes/backendFalso'
+import { SENHA_CORRETA, SUPERVISOR, criarBackendFalso, json } from '../testes/backendFalso'
 import { renderizar } from '../testes/renderizar'
 
 afterEach(() => {
@@ -47,7 +47,8 @@ describe('navegação por módulos', () => {
       expect(barra.queryByRole('link', { name: new RegExp(nome) })).not.toBeInTheDocument()
       expect(barra.getByText(nome, { exact: false })).toHaveTextContent(`${nome} Em breve`)
     }
-    expect(barra.getAllByRole('link')).toHaveLength(1)
+    // Disponíveis: Laminação e, para quem gerencia usuários (Supervisor), Administração.
+    expect(barra.getAllByRole('link').map((l) => l.textContent)).toEqual(['Laminação', 'Administração'])
   })
 
   it('o menu lateral navega; voltar e avançar mantêm página e item ativo corretos', async () => {
@@ -124,7 +125,7 @@ describe('navegação por módulos', () => {
 })
 
 describe('painel do celular', () => {
-  it('abre pelo botão de menu com módulos e funções; escolher uma página fecha o painel e navega', async () => {
+  it('dentro de um módulo, abre nas funções dele; escolher uma função fecha o painel e navega', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     const { roteador } = renderizar('/laminacao/ordens-de-producao')
     await titulo('Ordens de produção')
@@ -136,11 +137,15 @@ describe('painel do celular', () => {
     await u.click(abrir)
     expect(painel()).toHaveAttribute('open')
     expect(abrir).toHaveAttribute('aria-expanded', 'true')
+    expect(within(painel()).getByRole('button', { name: 'Fechar menu' })).toHaveFocus()
     const dentro = within(painel())
-    expect(painel()).toHaveAccessibleName('Menu')
-    expect(dentro.getByRole('link', { name: 'Laminação' })).toHaveAttribute('aria-current', 'true')
-    expect(dentro.getByText('Extrusão', { exact: false })).toHaveTextContent('Extrusão Em breve')
+    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    expect(dentro.getByRole('heading', { level: 3, name: 'Laminação' })).toBeInTheDocument()
+    expect(dentro.getByRole('button', { name: 'Voltar aos módulos' })).toBeInTheDocument()
     expect(dentro.getByRole('link', { name: 'Ordens de produção' })).toHaveAttribute('aria-current', 'page')
+    // Nível do módulo: nada do nível principal.
+    expect(dentro.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
+    expect(dentro.queryByText('Extrusão', { exact: false })).not.toBeInTheDocument()
 
     await u.click(dentro.getByRole('link', { name: 'Lâminas e acabamentos' }))
 
@@ -169,5 +174,134 @@ describe('painel do celular', () => {
     await u.click(within(painel()).getByRole('heading', { name: 'Menu' })) // clique dentro não fecha
     expect(painel()).toHaveAttribute('open')
     expect(roteador.state.location.pathname).toBe('/laminacao/perfis')
+  })
+})
+
+describe('painel em dois níveis', () => {
+  const OPERADOR = { usuario: 'operador', roles: ['Operador'], trocaDeSenhaObrigatoria: false }
+  const abrirPainel = async (u: ReturnType<typeof userEvent.setup>) => {
+    await u.click(screen.getByRole('button', { name: 'Abrir menu' }))
+    return within(painel())
+  }
+
+  it('na área de trabalho, abre no nível principal: só módulos, sem funções', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    renderizar('/')
+    await titulo('Área de trabalho')
+    const dentro = await abrirPainel(userEvent.setup())
+
+    expect(painel()).toHaveAccessibleName('Menu Módulos')
+    const modulos = within(dentro.getByRole('navigation', { name: 'Módulos' }))
+    expect(modulos.getByRole('link', { name: 'Área de trabalho' })).toHaveAttribute('aria-current', 'page')
+    expect(modulos.getByRole('button', { name: 'Laminação, ver funções' })).not.toHaveAttribute('aria-current')
+    expect(modulos.getByRole('button', { name: 'Administração, ver funções' })).toBeInTheDocument()
+    for (const nome of ['Extrusão', 'Refilação', 'Estoque', 'Manutenção']) {
+      expect(modulos.getByText(nome, { exact: false })).toHaveTextContent(`${nome} Em breve`)
+      expect(modulos.queryByRole('button', { name: new RegExp(nome) })).not.toBeInTheDocument()
+    }
+    for (const funcao of ['Ordens de produção', 'Perfis', 'Usuários']) {
+      expect(dentro.queryByRole('link', { name: funcao })).not.toBeInTheDocument()
+    }
+  })
+
+  it('entrar num módulo troca o nível sem navegar, com foco no título; voltar devolve o foco ao botão', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    const { roteador } = renderizar('/')
+    await titulo('Área de trabalho')
+    const u = userEvent.setup()
+    const dentro = await abrirPainel(u)
+
+    await u.click(dentro.getByRole('button', { name: 'Laminação, ver funções' }))
+    expect(painel()).toHaveAttribute('open')
+    expect(roteador.state.location.pathname).toBe('/')
+    expect(dentro.getByRole('heading', { level: 3, name: 'Laminação' })).toHaveFocus()
+    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    const laminacao = within(dentro.getByRole('navigation', { name: 'Funções da Laminação' }))
+    expect(laminacao.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Ordens de produção', 'Conferência', 'Perfis', 'Cores da base', 'Lâminas e acabamentos',
+    ])
+    expect(dentro.getByText('Produção')).toBeInTheDocument()
+    expect(dentro.getByText('Cadastros')).toBeInTheDocument()
+    expect(dentro.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument()
+    expect(dentro.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
+
+    await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
+    expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).toHaveFocus()
+    expect(dentro.queryByRole('heading', { level: 3, name: 'Laminação' })).not.toBeInTheDocument()
+    expect(roteador.state.location.pathname).toBe('/')
+
+    await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
+    expect(dentro.getByRole('heading', { level: 3, name: 'Administração' })).toHaveFocus()
+    expect(within(dentro.getByRole('navigation', { name: 'Funções da Administração' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Usuários'])
+    expect(dentro.queryByRole('link', { name: 'Perfis' })).not.toBeInTheDocument()
+  })
+
+  it('voltar aos módulos preserva a página aberta e mostra o módulo dela como atual, diferente do explorado', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    const { roteador } = renderizar('/laminacao/perfis')
+    await titulo('Perfis')
+    const u = userEvent.setup()
+    const dentro = await abrirPainel(u)
+
+    await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
+    expect(roteador.state.location.pathname).toBe('/laminacao/perfis')
+    expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).toHaveAttribute('aria-current', 'true')
+
+    // Explorar a Administração não muda o módulo atual (Laminação) nem a página.
+    await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
+    await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
+    expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).toHaveAttribute('aria-current', 'true')
+    expect(dentro.getByRole('button', { name: 'Administração, ver funções' })).not.toHaveAttribute('aria-current')
+    expect(roteador.state.location.pathname).toBe('/laminacao/perfis')
+    await titulo('Perfis')
+  })
+
+  it('escolher uma função de outro módulo navega e fecha; ao reabrir, o painel segue a nova rota', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR }).substituir('GET /api/usuarios', () => json(200, []))
+    const { roteador } = renderizar('/laminacao/perfis')
+    await titulo('Perfis')
+    const u = userEvent.setup()
+    let dentro = await abrirPainel(u)
+    await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
+    await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
+    await u.click(dentro.getByRole('link', { name: 'Usuários' }))
+
+    expect(painel()).not.toHaveAttribute('open')
+    await titulo('Usuários')
+    expect(roteador.state.location.pathname).toBe('/administracao/usuarios')
+
+    dentro = await abrirPainel(u)
+    expect(dentro.getByRole('heading', { level: 3, name: 'Administração' })).toBeInTheDocument()
+    expect(dentro.getByRole('link', { name: 'Usuários' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('fechado com Esc enquanto explora outro módulo, reabre no módulo da página atual', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    renderizar('/laminacao/perfis')
+    await titulo('Perfis')
+    const u = userEvent.setup()
+    let dentro = await abrirPainel(u)
+    await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
+    await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
+    expect(painel()).toHaveAccessibleName('Menu Administração')
+    painel().close() // como o Esc no navegador (o jsdom não fecha o <dialog> pelo teclado; coberto no e2e)
+
+    dentro = await abrirPainel(u)
+    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    expect(dentro.getByRole('link', { name: 'Perfis' })).toHaveAttribute('aria-current', 'page')
+    expect(dentro.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument()
+  })
+
+  it('Operador: sem Administração no painel; em /administracao abre no nível principal, sem menu lateral', async () => {
+    criarBackendFalso({ sessao: OPERADOR })
+    renderizar('/administracao/usuarios')
+    await titulo('Acesso negado')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    const dentro = await abrirPainel(userEvent.setup())
+
+    expect(painel()).toHaveAccessibleName('Menu Módulos')
+    expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).not.toHaveAttribute('aria-current')
+    expect(dentro.queryByRole('button', { name: /Administração/ })).not.toBeInTheDocument()
+    expect(dentro.queryByText('Administração')).not.toBeInTheDocument()
   })
 })

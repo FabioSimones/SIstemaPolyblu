@@ -1,21 +1,12 @@
 import type { ReactNode } from 'react'
 
 /**
- * Módulos do topo e funções da Laminação. Só a Laminação tem rotas; os demais aparecem como "Em breve", sem link.
+ * Módulos do topo e suas funções. Laminação e Administração têm rotas; os demais aparecem como "Em breve", sem link.
+ * Administração (gestão de usuários) só aparece para Admin, Gerente e Supervisor; quem decide o acesso é a API.
  * Funções derivadas dos requisitos confirmados da laminação (docs/funcional/01-LAMINACAO.md): OP (L-175 a L-177),
  * conferência (L-157 a L-159), perfis (L-183 a L-194), cores da base e lâminas/acabamentos (L-195). Apontamentos,
  * setup e observações ficam dentro da OP (L-130, L-137), por isso não são entradas do menu.
  */
-export type Modulo = { nome: string; caminho?: string }
-
-export const MODULOS: Modulo[] = [
-  { nome: 'Laminação', caminho: '/laminacao' },
-  { nome: 'Extrusão' },
-  { nome: 'Refilação' },
-  { nome: 'Estoque' },
-  { nome: 'Manutenção' },
-]
-
 export type Funcao = { caminho: string; rotulo: string; descricao: string; icone: ReactNode }
 
 function Icone({ children }: { children: ReactNode }) {
@@ -71,3 +62,44 @@ export const GRUPOS_LAMINACAO: { rotulo: string; funcoes: Funcao[] }[] = [
 ]
 
 export const FUNCOES_LAMINACAO = GRUPOS_LAMINACAO.flatMap((grupo) => grupo.funcoes)
+
+export const GRUPOS_ADMINISTRACAO: { rotulo: string; funcoes: Funcao[] }[] = [
+  {
+    rotulo: 'Acesso',
+    funcoes: [
+      {
+        caminho: 'usuarios',
+        rotulo: 'Usuários',
+        descricao: 'Cadastro, perfil, situação e senha temporária das contas de acesso.',
+        icone: <Icone><circle cx="10" cy="7" r="3.25" /><path d="M3.75 16.75c.6-3.1 3.1-5 6.25-5s5.65 1.9 6.25 5" /></Icone>,
+      },
+    ],
+  },
+]
+
+export type Modulo = {
+  nome: string
+  caminho?: string
+  /** Nome acessível da lista de funções do módulo. */
+  rotuloDasFuncoes?: string
+  grupos?: { rotulo: string; funcoes: Funcao[] }[]
+  /** Roles que veem o módulo; sem a lista, todas. */
+  roles?: string[]
+}
+
+export const MODULOS: Modulo[] = [
+  { nome: 'Laminação', caminho: '/laminacao', rotuloDasFuncoes: 'Funções da Laminação', grupos: GRUPOS_LAMINACAO },
+  { nome: 'Extrusão' },
+  { nome: 'Refilação' },
+  { nome: 'Estoque' },
+  { nome: 'Manutenção' },
+  {
+    nome: 'Administração',
+    caminho: '/administracao',
+    rotuloDasFuncoes: 'Funções da Administração',
+    grupos: GRUPOS_ADMINISTRACAO,
+    roles: ['Admin', 'Gerente', 'Supervisor'],
+  },
+]
+
+export const modulosVisiveis = (roles: string[]) => MODULOS.filter((m) => !m.roles || m.roles.some((r) => roles.includes(r)))

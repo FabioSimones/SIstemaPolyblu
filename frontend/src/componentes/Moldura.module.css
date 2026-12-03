@@ -10,6 +10,10 @@
   z-index: 5;
   background: var(--cor-superficie);
   box-shadow: 0 1px 0 var(--cor-linha);
+  /* Contêiner: com o texto ampliado, os ajustes do celular estreito também seguem a largura do cabeçalho em em
+     (abaixo). A contenção impede ainda que o conteúdo do cabeçalho (nome do módulo inteiro) alargue a página.
+     Não definir font-size aqui: os limites em em contam com a fonte herdada. */
+  container: cabecalho / inline-size;
 }
 
 .faixa {
@@ -113,5 +117,34 @@
   .linkMarca > span:first-child {
     gap: 0;
     font-size: 0;
+  }
+}
+
+/* Os mesmos ajustes pela largura do cabeçalho em em, que acompanha o texto ampliado pela raiz (html { font-size:
+   200% }), ignorado pelas media queries em rem. A folga de 20 px (mais que a barra de rolagem clássica, que o
+   contêiner não inclui) impede que disparem antes das media queries com o texto normal. */
+@container cabecalho (max-width: calc(30em - 20px)) {
+  .ambiente {
+    display: none;
+  }
+}
+
+@container cabecalho (max-width: calc(24em - 20px)) {
+  .moldura[data-larga='true'] .faixa {
+    column-gap: 0.625rem;
+  }
+
+  .linkMarca > span:first-child {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+/* Texto grande para a tela (menos de 15 em de cabeçalho, como 200 % em 320 ou 390 px; com o texto normal não
+   acontece): recuos e espaços em px, que não crescem com o texto. Texto, marca e alvos de toque ficam como estão. */
+@container cabecalho (max-width: 15em) {
+  .moldura[data-larga='true'] .faixa {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    column-gap: 8px;
   }
 }

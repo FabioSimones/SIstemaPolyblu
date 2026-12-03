@@ -4,17 +4,25 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 
 ## Estágio atual
 
-**Disponível hoje: o backend (fundação e autenticação) e o frontend de autenticação.**
+**Disponível hoje: o backend (fundação, autenticação e gestão de usuários) e o frontend de autenticação e de administração de usuários.**
 - A API inicia e aplica as migrations no PostgreSQL.
 - Expõe a verificação de saúde e a autenticação por sessão com proteção CSRF (`/api/auth`).
-- As roles Admin, Gerente, Supervisor e Operador existem, mas ainda não há recurso de negócio que as use.
+- As roles Admin, Gerente, Supervisor, Operador e Ajudante de operador existem. A API de perfis de PVC (`/api/perfis`) usa as roles (o Ajudante consulta como o Operador, sem escrita); suas telas ainda não existem.
+- Gestão de usuários (Administração → Usuários), para Admin, Gerente e Supervisor:
+  - hierarquia: o Admin gerencia todos; o Gerente, Supervisor, Operador e Ajudante; o Supervisor, Operador e Ajudante (que pode ser promovido a Operador);
+  - cadastro com dados pessoais (nome completo e data de nascimento obrigatórios; apelido, e-mail e telefone opcionais), senha temporária e troca obrigatória no primeiro acesso;
+  - dados pessoais editáveis sem encerrar as sessões da pessoa; contas anteriores mostram "Não informado";
+  - troca de perfil, inativação e reativação com confirmação, sem exclusão;
+  - histórico das ações;
+  - conta inativada ou alterada perde as sessões abertas na requisição seguinte.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
 - O frontend (React) tem tela de entrada, verificação da sessão, área de trabalho, controle de conta e saída, com erros gerais e resultados em notificações. É integrado à API real.
-- Navegação por módulos: Laminação no cabeçalho (os demais módulos aparecem como "Em breve") e menu lateral com as funções da Laminação; no celular, um painel único aberto pelo botão de menu. As páginas das funções só informam que ainda não estão disponíveis.
+- Navegação por módulos: no computador, módulos no cabeçalho (os indisponíveis como "Em breve") e menu lateral só com as funções do módulo aberto. No celular e no tablet, painel em dois níveis: primeiro os módulos e, ao escolher um, as funções dele, com "Voltar aos módulos". As páginas das funções da Laminação só informam que ainda não estão disponíveis.
 
 **Planejado, ainda não existe:**
 - as funções da Laminação (ordens de produção, conferência, cadastros de perfis, cores da base e lâminas) e os demais módulos;
-- gestão de usuários, cadastro público, recuperação de senha e 2FA;
+- o mural (destino depois da entrada, com aniversariantes e informativos), já especificado;
+- cadastro público, recuperação de senha sem gestor e 2FA;
 - composição das telas de trabalho (listas, detalhes, densidade) e tipografia definitiva, ainda em avaliação;
 - integração contínua (CI);
 - implantação.
@@ -28,22 +36,32 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 | TJ06a: sessão e permissões na API | Concluída |
 | TJ04 (fundação do frontend) e TJ06b (telas de entrada, sessão e saída) | Concluídas |
 | TJ05: prova interativa da interface | Não iniciada |
-| TJ07a/TJ07b, TJ08: perfis e lados (API e telas) e testes de ponta a ponta | Não iniciadas |
+| TJ07a: perfis e lados na API | Implementada, aguarda commit |
+| Gestão de usuários (API e telas), priorizada antes da TJ07b | Implementada, aguarda commit |
+| TJU2 (Ajudante de operador) e TJU3 (dados pessoais) | Implementadas, aguardam commit |
+| TJM1 (mural) e TJM2 (informativos) | Especificadas, não iniciadas |
+| TJ07b (telas de perfis) e TJ08 (paridade e ponta a ponta) | Não iniciadas |
 
 ## Telas
 
-Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e conta fictícia. Existem a autenticação,
-a área de trabalho e a navegação por módulos; as funções da Laminação e os demais módulos são planejados. Todas as
+Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e contas fictícias. Existem a autenticação,
+a área de trabalho, a navegação por módulos e a administração de usuários; as funções da Laminação e os demais módulos
+são planejados. Todas as
 capturas, inclusive as de erro e do menu recolhido, estão na [galeria de telas](docs/design/GALERIA.md).
 
 ![Laminação no desktop: módulo destacado no cabeçalho, menu lateral com as funções e a página Ordens de produção, que informa que a função ainda não está disponível](docs/imagens/laminacao-desktop.png)
 
 *Laminação no desktop: módulos no cabeçalho e funções no menu lateral. As funções ainda não existem, e a página diz isso.*
 
-| Entrada | Erro de entrada | Menu no celular |
+| Entrada | Erro de entrada | Menu no celular (módulos) |
 |---|---|---|
-| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu aberto no celular com a área de trabalho, os módulos e as funções da Laminação](docs/imagens/laminacao-menu-aberto-mobile.png) |
-| Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, um único painel reúne módulos e funções. |
+| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu no celular no nível principal: Área de trabalho e os módulos, com Laminação e Administração levando às funções](docs/imagens/menu-principal-mobile.png) |
+| Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, o painel mostra primeiro os módulos; escolher um módulo mostra as funções dele. |
+
+| Administração → Usuários | Inativar, com confirmação | Primeiro acesso |
+|---|---|---|
+| ![Lista de usuários no desktop com usuário, nome completo, perfil, situação e a etiqueta "Troca de senha pendente"](docs/imagens/usuarios-lista-desktop.png) | ![Diálogo "Inativar joao.lima?" sobre o detalhe da conta, com os botões Cancelar e Inativar](docs/imagens/usuarios-inativar-confirmacao-desktop.png) | ![Tela "Troque sua senha" com senha temporária, nova senha e confirmação, sem navegação de módulos](docs/imagens/primeiro-acesso-troca-de-senha-desktop.png) |
+| Contas que o perfil do gestor gerencia, inclusive as inativas, com o nome completo (dados fictícios). | A inativação encerra as sessões abertas da conta; o histórico é mantido. | Com senha temporária, só a troca de senha aparece, e a API recusa os módulos até a troca. |
 
 ## Stack
 
@@ -91,13 +109,13 @@ infra/      PostgreSQL de desenvolvimento (Docker Compose)
    ```
    Em outros sistemas, copie `infra/.env.example` para `infra/.env` e troque os valores, usando só letras e números.
 
-   **Contas fictícias de desenvolvimento** (`admin`, `gerente`, `supervisor`, `operador`, uma role cada):
+   **Contas fictícias de desenvolvimento** (`admin`, `gerente`, `supervisor`, `operador`, `ajudante`, uma role cada, sem dados pessoais):
    - ficam desligadas por padrão;
    - para habilitá-las explicitamente:
      ```powershell
      .\infra\criar-env-dev.ps1 -HabilitarContasDev
      ```
-   - a senha (a mesma para as quatro) é o valor de `POLYLINE_CONTAS_DEV_SENHA` em `infra/.env`;
+   - a senha (a mesma para as cinco) é o valor de `POLYLINE_CONTAS_DEV_SENHA` em `infra/.env`;
    - só são criadas no perfil `dev`, com o banco na própria máquina;
    - uma conta existente nunca tem a senha redefinida.
 

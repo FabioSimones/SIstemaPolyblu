@@ -12,6 +12,7 @@
   color: var(--cor-texto);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition: background-color var(--dur-cor) ease;
 }
 
@@ -19,9 +20,18 @@
   background: var(--cor-superficie-suave);
 }
 
-/* Painel à esquerda, na altura toda; o fundo escurecido à direita continua visível e fecha ao toque. */
+/*
+ * Painel à esquerda, na altura toda; o fundo escurecido à direita continua visível e fecha ao toque.
+ * Texto ampliado: a faixa do fundo tem 56 px fixos (antes 3,5 rem, que dobrava com o texto e tirava a largura do
+ * conteúdo) e some quando a tela tem menos de 15 rem (texto grande para a tela, como 200 % em 320 px). Aí o painel
+ * ocupa a largura toda e fecha pelo botão, pelo Esc ou ao escolher uma página. O clamp faz esse degrau: 0 abaixo de
+ * 15 rem, 56 px acima. O limite de 15 se repete no @container (em): não definir font-size no .painel, ou os dois
+ * deixam de coincidir.
+ */
 .painel {
-  width: min(22rem, calc(100vw - 3.5rem));
+  --faixa-do-fundo: clamp(0px, (100vw - 15rem) * 1000, 56px);
+  container: painel-de-navegacao / inline-size;
+  width: min(22rem, calc(100vw - var(--faixa-do-fundo)));
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -68,7 +78,7 @@
   flex-direction: column;
   gap: 1.25rem;
   height: 100%;
-  padding: 0.75rem 1rem 1.5rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -97,27 +107,45 @@
   background: var(--cor-superficie);
   color: var(--cor-texto);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .fechar:hover {
   background: var(--cor-superficie-suave);
 }
 
-.inicio {
-  display: flex;
+.voltar {
+  display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
   min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--cor-linha);
+  padding: 0 1rem 0 0.75rem;
+  border: 1px solid var(--cor-borda-campo);
   border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
   color: var(--cor-texto);
+  font-family: inherit;
+  font-size: 0.9375rem;
   font-weight: 600;
-  text-decoration: none;
+  text-align: start; /* com o texto ampliado, quebra em duas linhas alinhadas à seta */
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-cor) ease;
 }
 
-.inicio[aria-current='page'] {
-  background: var(--cor-marca-suave);
-  border-color: var(--cor-marca);
+.voltar:hover {
+  background: var(--cor-superficie-suave);
+}
+
+/* Nome do módulo explorado: acima dos grupos (rótulos menores) e das funções. Foco só por programa, sem contorno. */
+.tituloDoNivel {
+  /* O espaço abaixo separa o módulo (título) dos grupos (rótulos menores). */
+  margin: 0.375rem 0 0.5rem;
+  padding-inline: 0.875rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  outline: none;
 }
 
 .secao {
@@ -133,6 +161,35 @@
   font-weight: 600;
   letter-spacing: 0;
   color: var(--cor-texto-secundario);
+}
+
+/*
+ * Painel estreito para o tamanho do texto (menos de 15 em de largura, como 200 % em 320 px): os recuos laterais ficam
+ * em px e não crescem com o texto, para a largura ir aos nomes, que então quebram entre palavras, não dentro delas.
+ * O texto e os alvos de toque continuam do tamanho escolhido. O mesmo vale para as listas (Listas.module.css).
+ */
+@container painel-de-navegacao (max-width: 15em) {
+  .conteudo {
+    /* Na largura toda, o lado direito também encosta na borda da tela (entalhe com o celular deitado). */
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+
+  .voltar {
+    padding: 0 12px 0 10px;
+  }
+
+  .tituloDoNivel,
+  .subtitulo {
+    padding-inline: 4px;
+  }
+}
+
+/* Cabeçalho com recuo em px (texto grande para a tela, Moldura.module.css): sem o recuo negativo, que dobraria com o
+   texto e tiraria o botão da tela. */
+@container cabecalho (max-width: 15em) {
+  .abrir {
+    margin-left: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

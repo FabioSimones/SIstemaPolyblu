@@ -14,7 +14,8 @@ import polyline.identidade.Role;
 import polyline.identidade.infra.UsuariosJdbc;
 
 /**
- * Contas fictícias de desenvolvimento: admin, gerente, supervisor e operador, uma por role.
+ * Contas fictícias de desenvolvimento: admin, gerente, supervisor, operador e ajudante, uma por role, sem dados
+ * pessoais (como as contas anteriores à V7).
  *
  * <p>Só são criadas quando as duas condições valem ao mesmo tempo:
  * <ol>
@@ -39,7 +40,8 @@ public class ContasDesenvolvimento implements ApplicationRunner {
 			new Conta("admin", Role.ADMIN),
 			new Conta("gerente", Role.GERENTE),
 			new Conta("supervisor", Role.SUPERVISOR),
-			new Conta("operador", Role.OPERADOR));
+			new Conta("operador", Role.OPERADOR),
+			new Conta("ajudante", Role.AJUDANTE));
 
 	private static final Logger log = LoggerFactory.getLogger(ContasDesenvolvimento.class);
 

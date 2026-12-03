@@ -15,8 +15,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 
 /**
- * Decisões das políticas confirmadas (RN-45, L-188 e), verificadas sem endpoint: o recurso /api/perfis só existe na
- * TJ07a. Na TJ07a, os testes de API devem comprovar a ligação dessas políticas às rotas.
+ * Decisões das políticas confirmadas (RN-45, L-188 e), verificadas sem endpoint. A ligação às rotas de /api/perfis é
+ * comprovada em {@code polyline.perfis.PerfisApiTest} (TJ07a).
  */
 class PoliticasTest {
 
@@ -38,8 +38,23 @@ class PoliticasTest {
 
 	@ParameterizedTest
 	@EnumSource(Role.class)
-	void consultar_perfis_as_quatro_roles(Role role) {
+	void consultar_perfis_as_cinco_roles_inclusive_o_ajudante(Role role) {
 		assertThat(permite(Politicas.consultarPerfis(), com(role))).isTrue();
+	}
+
+	@ParameterizedTest
+	@EnumSource(Role.class)
+	void gerenciar_usuarios_admin_gerente_e_supervisor_sim_operador_e_ajudante_nao(Role role) {
+		boolean esperado = List.of(Role.ADMIN, Role.GERENTE, Role.SUPERVISOR).contains(role);
+		assertThat(permite(Politicas.gerenciarUsuarios(), com(role))).isEqualTo(esperado);
+	}
+
+	@Test
+	void ajudante_tem_exatamente_as_permissoes_do_operador_sem_heranca_das_demais() {
+		for (AuthorizationManager<Object> politica : List.<AuthorizationManager<Object>>of(Politicas.gerenciarPerfis(),
+				Politicas.consultarPerfis(), Politicas.gerenciarUsuarios())) {
+			assertThat(permite(politica, com(Role.AJUDANTE))).isEqualTo(permite(politica, com(Role.OPERADOR)));
+		}
 	}
 
 	@Test
@@ -49,6 +64,7 @@ class PoliticasTest {
 		for (Authentication quem : Arrays.asList(anonimo, semRole)) {
 			assertThat(permite(Politicas.gerenciarPerfis(), quem)).isFalse();
 			assertThat(permite(Politicas.consultarPerfis(), quem)).isFalse();
+			assertThat(permite(Politicas.gerenciarUsuarios(), quem)).isFalse();
 		}
 	}
 }

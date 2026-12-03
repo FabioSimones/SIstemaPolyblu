@@ -3,13 +3,18 @@ package polyline.identidade;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** Roles confirmadas (L-173). Gerente tem as mesmas permissões de Supervisor (rodada 28). */
+/**
+ * Roles confirmadas (L-173). Gerente tem as mesmas permissões de Supervisor (rodada 28). Ajudante de operador
+ * (2026-12-02): as mesmas consultas da Laminação disponíveis ao Operador, nada de escrita nem administração. Não há
+ * herança entre roles: cada política lista as que aceita.
+ */
 public enum Role {
 
 	ADMIN("Admin"),
 	GERENTE("Gerente"),
 	SUPERVISOR("Supervisor"),
-	OPERADOR("Operador");
+	OPERADOR("Operador"),
+	AJUDANTE("Ajudante de operador");
 
 	private final String nome;
 

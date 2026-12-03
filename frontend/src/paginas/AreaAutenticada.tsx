@@ -46,7 +46,7 @@ export function AreaAutenticada({ usuario }: { usuario: UsuarioAutenticado }) {
         </>
       }
       direita={<MenuDaConta usuario={usuario.usuario} roles={usuario.roles} saindo={sair.isPending} aoSair={() => sair.mutate()} />}
-      lateral={modulo ? <MenuLateral /> : undefined}
+      lateral={modulo?.grupos ? <MenuLateral modulo={modulo} /> : undefined}
     >
       <Outlet />
     </Moldura>

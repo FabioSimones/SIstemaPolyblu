@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import type { Modulo } from './estrutura'
 import { ListaDeFuncoes } from './Listas'
 import estilos from './MenuLateral.module.css'
 
 /**
- * Menu lateral da Laminação (só no computador; no celular as funções ficam no painel do cabeçalho). Recolhido, vira
+ * Menu lateral do módulo (só no computador; no celular as funções ficam no painel do cabeçalho). Recolhido, vira
  * uma faixa de ícones e o conteúdo ocupa a largura liberada. Sem animação de largura: a troca é imediata.
  */
-export function MenuLateral() {
+export function MenuLateral({ modulo }: { modulo: Modulo }) {
   const [recolhido, setRecolhido] = useState(false)
   const rotulo = recolhido ? 'Expandir menu' : 'Recolher menu'
   return (
     <aside className={estilos.lateral} data-recolhido={recolhido}>
-      <ListaDeFuncoes recolhido={recolhido} />
+      <ListaDeFuncoes modulo={modulo} recolhido={recolhido} />
       {/* O nome diz a ação ("Recolher"/"Expandir") e também é a etiqueta visível na faixa; sem aria-expanded, que
           contradiria o nome ("Expandir menu, expandido"). */}
       <button type="button" className={estilos.recolher} onClick={() => setRecolhido((valor) => !valor)}>

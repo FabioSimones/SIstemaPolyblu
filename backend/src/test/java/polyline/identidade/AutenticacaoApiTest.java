@@ -175,8 +175,8 @@ class AutenticacaoApiTest {
 			.andExpect(jsonPath("$.title").value("Não autenticado"));
 
 		Sessao operador = entrar(UsuariosDeTeste.criar(usuarios, codificador, Role.OPERADOR));
-		// /api/perfis ainda não existe e não é liberado: com sessão, a resposta passa a ser 403 (sem permissão).
-		mvc.perform(get("/api/perfis").session(operador.sessao()))
+		// Rota que nenhum módulo liberou: com sessão, a resposta passa a ser 403 (sem permissão).
+		mvc.perform(get("/api/qualquer-rota-futura").session(operador.sessao()))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.title").value("Acesso negado"));
 	}

@@ -24,6 +24,7 @@ import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
@@ -53,13 +54,18 @@ class ConfiguracaoSeguranca {
 			{"type":"about:blank","title":"Acesso negado","status":403,"detail":"Seu usuário não tem permissão para este recurso."}""";
 	private static final String CSRF_INVALIDO = """
 			{"type":"about:blank","title":"Token CSRF ausente ou inválido","status":403,"detail":"Obtenha o token em GET /api/auth/csrf e envie-o no cabeçalho X-XSRF-TOKEN."}""";
+	private static final String INDISPONIVEL = """
+			{"type":"about:blank","title":"Serviço indisponível","status":503,"detail":"Não foi possível conferir sua sessão agora. Tente de novo em instantes."}""";
 
 	@Bean
 	SecurityFilterChain filtroDeSeguranca(HttpSecurity http, Environment ambiente, ObjectProvider<RegrasDeAcesso> regrasDosModulos,
-			SecurityContextRepository repositorioDeContexto, CsrfTokenRepository repositorioCsrf) throws Exception {
+			SecurityContextRepository repositorioDeContexto, CsrfTokenRepository repositorioCsrf, VerificacaoDaSessao verificacaoDaSessao)
+			throws Exception {
 		boolean documentacaoLiberada = ambiente.matchesProfiles("dev");
 		http
 			.securityContext(contexto -> contexto.securityContextRepository(repositorioDeContexto))
+			// Conta inativada ou alterada depois do login: a sessão deixa de valer já na requisição seguinte.
+			.addFilterAfter(new FiltroDaSituacaoDaSessao(verificacaoDaSessao, INDISPONIVEL), SecurityContextHolderFilter.class)
 			// spa(): tratamento do token para SPA; o repositório é trocado pelo nosso (cookie SameSite=Strict).
 			.csrf(csrf -> csrf.spa().csrfTokenRepository(repositorioCsrf))
 			.authorizeHttpRequests(regras -> {
@@ -114,7 +120,7 @@ class ConfiguracaoSeguranca {
 		return new ProviderManager(provedor);
 	}
 
-	private static void escrever(HttpServletResponse resposta, int status, String corpo) throws IOException {
+	static void escrever(HttpServletResponse resposta, int status, String corpo) throws IOException {
 		resposta.setStatus(status);
 		resposta.setCharacterEncoding(StandardCharsets.UTF_8.name());
 		resposta.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

@@ -27,7 +27,7 @@ class DocumentacaoDevTest {
 	MockMvc mvc;
 
 	@Test
-	void descricao_openapi_lista_saude_e_autenticacao_e_nada_mais() throws Exception {
+	void descricao_openapi_lista_saude_autenticacao_perfis_e_usuarios_e_nada_mais() throws Exception {
 		mvc.perform(get("/v3/api-docs"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.info.title").value("Sistema Polyline — API"))
@@ -36,7 +36,29 @@ class DocumentacaoDevTest {
 			.andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/eu'].get").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/logout'].post").exists())
-			.andExpect(jsonPath("$.paths.length()").value(5));
+			.andExpect(jsonPath("$.paths['/api/auth/senha'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}/status'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}/lados'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}/lados/{ladoId}'].put").exists())
+			// Sem exclusão de perfil nem de lado (fora do escopo).
+			.andExpect(jsonPath("$.paths['/api/perfis/{id}'].delete").doesNotExist())
+			.andExpect(jsonPath("$.paths['/api/usuarios'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/perfis-atribuiveis'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/eventos'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/perfil'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/situacao'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/senha-temporaria'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/dados-pessoais'].put").exists())
+			// Sem exclusão física de usuários (decisão do Fábio, 2026-12-01).
+			.andExpect(jsonPath("$.paths['/api/usuarios/{id}'].delete").doesNotExist())
+			.andExpect(jsonPath("$.paths.length()").value(19));
 	}
 
 	@Test

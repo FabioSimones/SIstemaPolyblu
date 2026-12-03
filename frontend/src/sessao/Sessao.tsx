@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { consultarSessao, entrar, renovarTokenCsrf, sair, type UsuarioAutenticado } from '../api/autenticacao'
+import { consultarSessao, entrar, renovarTokenCsrf, sair, trocarSenha, type UsuarioAutenticado } from '../api/autenticacao'
 import { ErroApi } from '../api/cliente'
 import { CHAVE_SESSAO } from './consultas'
 
@@ -119,6 +119,23 @@ export function useSair() {
       if (erro instanceof ErroApi && erro.tipo === 'nao-autenticado') return encerrar('expirada')
       if (erro instanceof ErroApi && erro.tipo === 'csrf') void renovarTokenCsrf().catch(() => undefined)
       return undefined
+    },
+  })
+}
+
+/**
+ * Troca da própria senha (obrigatória no primeiro acesso). No sucesso, grava a sessão devolvida pela API, que já vem
+ * com as roles: a área autenticada aparece no lugar da tela de troca. Nunca repetida automaticamente.
+ */
+export function useTrocarSenha() {
+  const { iniciar } = useContextoDeSessao()
+  return useMutation({
+    mutationKey: ['trocar-senha'],
+    gcTime: 0, // as senhas ficam nas variáveis da operação: descartadas assim que deixam de ser usadas
+    mutationFn: ({ senhaAtual, novaSenha }: { senhaAtual: string; novaSenha: string }) => trocarSenha(senhaAtual, novaSenha),
+    onSuccess: (usuario) => iniciar(usuario),
+    onError: (erro) => {
+      if (erro instanceof ErroApi && erro.tipo === 'csrf') void renovarTokenCsrf().catch(() => undefined)
     },
   })
 }

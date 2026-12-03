@@ -5,6 +5,7 @@ import { Botao } from '../componentes/Botao'
 import { Moldura } from '../componentes/Moldura'
 import { useSessao } from '../sessao/Sessao'
 import { AreaAutenticada } from './AreaAutenticada'
+import { PaginaTrocaDeSenha } from './PaginaTrocaDeSenha'
 import estilos from './RotaProtegida.module.css'
 
 /**
@@ -56,6 +57,9 @@ export function RotaProtegida() {
     const para = destino === '/' ? '/entrar' : `/entrar?retorno=${encodeURIComponent(destino)}`
     return <Navigate to={para} replace />
   }
+
+  // Senha temporária: só a troca de senha, sem módulos (a API também recusa os módulos até a troca).
+  if (sessao.data.trocaDeSenhaObrigatoria) return <PaginaTrocaDeSenha usuario={sessao.data} />
 
   return <AreaAutenticada usuario={sessao.data} />
 }

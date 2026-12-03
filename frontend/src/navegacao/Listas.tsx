@@ -1,23 +1,61 @@
 import { useId } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { GRUPOS_LAMINACAO, MODULOS } from './estrutura'
+import { useSessao } from '../sessao/Sessao'
+import { modulosVisiveis, type Modulo } from './estrutura'
 import estilos from './Listas.module.css'
 
-/** Módulo ativo pelo endereço (vale também para acesso direto, atualização e voltar/avançar). */
-export function useModuloAtivo() {
-  const { pathname } = useLocation()
-  return MODULOS.find((m) => m.caminho && (pathname === m.caminho || pathname.startsWith(m.caminho + '/')))
+/** Módulos que a sessão vê (Administração só para quem gerencia usuários). */
+export function useModulosVisiveis() {
+  return modulosVisiveis(useSessao().data?.roles ?? [])
 }
 
-/** Seleção de módulo: horizontal no cabeçalho do computador, vertical no painel do celular. */
-export function ListaDeModulos({ variante }: { variante: 'barra' | 'painel' }) {
+/**
+ * Módulo ativo pelo endereço (vale também para acesso direto, atualização e voltar/avançar), entre os que a sessão vê:
+ * quem não gerencia usuários, em /administracao, fica sem módulo ativo (nem menu lateral) e vê só "Acesso negado".
+ */
+export function useModuloAtivo() {
+  const { pathname } = useLocation()
+  return useModulosVisiveis().find((m) => m.caminho && (pathname === m.caminho || pathname.startsWith(m.caminho + '/')))
+}
+
+/**
+ * Seleção de módulo: horizontal no cabeçalho do computador (links), vertical no painel do celular. No painel
+ * (`aoEscolher`), o nível principal também traz a Área de trabalho, e os módulos com funções são botões que trocam o
+ * conteúdo do painel, sem navegar.
+ */
+export function ListaDeModulos({ variante, aoEscolher }: { variante: 'barra' | 'painel'; aoEscolher?: (modulo: Modulo) => void }) {
   const ativo = useModuloAtivo()
+  const modulos = useModulosVisiveis()
   return (
     <nav aria-label="Módulos" className={estilos[variante]}>
       <ul className={estilos.modulos}>
-        {MODULOS.map((modulo) => (
+        {aoEscolher && (
+          <li>
+            <NavLink to="/" end className={estilos.modulo ?? ''}>
+              Área de trabalho
+            </NavLink>
+          </li>
+        )}
+        {modulos.map((modulo) => (
           <li key={modulo.nome}>
-            {modulo.caminho ? (
+            {aoEscolher && modulo.grupos ? (
+              // Troca o nível do painel: sem aria-expanded (o conteúdo é substituído, não expandido).
+              <button
+                type="button"
+                className={estilos.modulo}
+                data-modulo={modulo.nome}
+                aria-current={modulo === ativo ? 'true' : undefined}
+                onClick={() => aoEscolher(modulo)}
+              >
+                <span>
+                  {modulo.nome}
+                  <span className="visualmente-oculto">, ver funções</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M6 3.5 10.5 8 6 12.5" />
+                </svg>
+              </button>
+            ) : modulo.caminho ? (
               // aria-current="true": o módulo contém a página atual, mas não é ela.
               <Link to={modulo.caminho} className={estilos.modulo} aria-current={modulo === ativo ? 'true' : undefined}>
                 {modulo.nome}
@@ -35,14 +73,14 @@ export function ListaDeModulos({ variante }: { variante: 'barra' | 'painel' }) {
 }
 
 /**
- * Funções da Laminação em grupos. Recolhido (menu lateral do computador): só os ícones; o nome continua sendo o nome
+ * Funções de um módulo em grupos. Recolhido (menu lateral do computador): só os ícones; o nome continua sendo o nome
  * acessível do link e aparece ao lado no hover e no foco.
  */
-export function ListaDeFuncoes({ recolhido = false }: { recolhido?: boolean }) {
+export function ListaDeFuncoes({ modulo, recolhido = false }: { modulo: Modulo; recolhido?: boolean }) {
   const base = useId()
   return (
-    <nav aria-label="Funções da Laminação" className={estilos.funcoes} data-recolhido={recolhido}>
-      {GRUPOS_LAMINACAO.map((grupo, i) => (
+    <nav aria-label={modulo.rotuloDasFuncoes} className={estilos.funcoes} data-recolhido={recolhido}>
+      {(modulo.grupos ?? []).map((grupo, i) => (
         <div key={grupo.rotulo} className={estilos.grupo}>
           <p id={`${base}-${i}`} className={estilos.rotuloGrupo}>
             {grupo.rotulo}
@@ -50,7 +88,7 @@ export function ListaDeFuncoes({ recolhido = false }: { recolhido?: boolean }) {
           <ul aria-labelledby={`${base}-${i}`}>
             {grupo.funcoes.map((funcao) => (
               <li key={funcao.caminho}>
-                <NavLink to={`/laminacao/${funcao.caminho}`} className={estilos.funcao ?? ''}>
+                <NavLink to={`${modulo.caminho}/${funcao.caminho}`} className={estilos.funcao ?? ''}>
                   {funcao.icone}
                   <span className={estilos.rotulo}>{funcao.rotulo}</span>
                 </NavLink>

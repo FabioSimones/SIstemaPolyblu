@@ -7,18 +7,33 @@ export type TipoDeErro =
   | 'permissao' // sessão válida, sem permissão para o recurso
   | 'csrf' // token CSRF ausente ou inválido
   | 'validacao' // corpo recusado pela API
+  | 'nao-encontrado' // registro inexistente (ou fora do alcance de quem pediu)
+  | 'conflito' // registro alterado por outra pessoa, valor em uso ou regra que impede a ação
   | 'indisponivel' // API ou rede fora do ar, ou erro do servidor
   | 'inesperado'
+
+/** Erro de campo de uma recusa prevista pela API (FalhaDeNegocio): texto fixo do servidor, em português. */
+export interface ErroDeCampo {
+  campo: string | null
+  mensagem: string
+}
 
 export class ErroApi extends Error {
   readonly tipo: TipoDeErro
   readonly status: number | null
+  readonly erros: ErroDeCampo[]
 
-  constructor(tipo: TipoDeErro, status: number | null, mensagem: string) {
+  constructor(tipo: TipoDeErro, status: number | null, mensagem: string, erros: ErroDeCampo[] = []) {
     super(mensagem)
     this.name = 'ErroApi'
     this.tipo = tipo
     this.status = status
+    this.erros = erros
+  }
+
+  /** Mensagem do campo informado, se a API apontou erro nele. */
+  doCampo(campo: string): string | undefined {
+    return this.erros.find((e) => e.campo === campo)?.mensagem
   }
 }
 
@@ -33,6 +48,8 @@ export const MENSAGENS: Record<TipoDeErro, string> = {
   permissao: 'Seu usuário não tem permissão para esta ação.',
   csrf: 'A proteção desta página expirou. Tente de novo.',
   validacao: 'Confira os dados informados e tente de novo.',
+  'nao-encontrado': 'O registro não foi encontrado. Volte à lista e abra de novo.',
+  conflito: 'O registro mudou enquanto você trabalhava. Atualize e confira antes de salvar de novo.',
   indisponivel: 'Não foi possível falar com o servidor. Verifique a conexão e tente de novo.',
   inesperado: 'Ocorreu um erro inesperado. Tente de novo.',
 }
@@ -40,6 +57,16 @@ export const MENSAGENS: Record<TipoDeErro, string> = {
 interface Problema {
   title?: string
   detail?: string
+  erros?: unknown
+}
+
+/** Lista "erros" das recusas previstas (FalhaDeNegocio); qualquer outro formato é ignorado. */
+function errosDoProblema(problema: Problema): ErroDeCampo[] {
+  if (!Array.isArray(problema.erros)) return []
+  return problema.erros.filter(
+    (e): e is ErroDeCampo =>
+      typeof e === 'object' && e !== null && typeof (e as ErroDeCampo).mensagem === 'string' && ((e as ErroDeCampo).campo === null || typeof (e as ErroDeCampo).campo === 'string'),
+  )
 }
 
 export function lerCookie(nome: string): string | null {
@@ -62,12 +89,14 @@ export function classificar(status: number, problema: Problema, contexto: 'login
   if (status === 401) return contexto === 'login' ? 'credenciais' : 'nao-autenticado'
   if (status === 403) return problema.title === TITULO_FALHA_CSRF ? 'csrf' : 'permissao'
   if (status === 400) return 'validacao'
+  if (status === 404) return 'nao-encontrado'
+  if (status === 409) return 'conflito'
   if (status >= 500) return 'indisponivel'
   return 'inesperado'
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST'
+  metodo?: 'GET' | 'POST' | 'PUT'
   corpo?: unknown
   signal?: AbortSignal | undefined
   contexto?: 'login' | 'geral'
@@ -124,6 +153,9 @@ export async function requisicao<T>(caminho: string, opcoes: Opcoes = {}): Promi
   }
   const problema = await lerProblema(resposta)
   const tipo = classificar(resposta.status, problema, opcoes.contexto ?? 'geral')
-  // A mensagem exibida é sempre a da interface: nada da resposta é mostrado sem tratamento.
-  throw new ErroApi(tipo, resposta.status, MENSAGENS[tipo])
+  // Nada da resposta é mostrado sem tratamento: a mensagem é a da interface, exceto nas recusas previstas pela API
+  // (lista "erros" da FalhaDeNegocio), cujos textos são fixos no servidor e nunca repetem o que foi enviado. O React
+  // os exibe como texto.
+  const erros = tipo === 'nao-autenticado' || tipo === 'csrf' ? [] : errosDoProblema(problema)
+  throw new ErroApi(tipo, resposta.status, erros[0]?.mensagem ?? MENSAGENS[tipo], erros)
 }

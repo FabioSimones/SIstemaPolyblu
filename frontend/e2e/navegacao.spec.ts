@@ -34,7 +34,8 @@ test.describe('desktop', () => {
     await entrarEm(page, '/laminacao/perfis', 'Perfis')
     const modulos = page.getByRole('navigation', { name: 'Módulos' })
     await expect(modulos).toBeVisible()
-    await expect(modulos.getByRole('link')).toHaveCount(1)
+    // Laminação e, para quem gerencia usuários (Supervisor), Administração.
+    await expect(modulos.getByRole('link')).toHaveText(['Laminação', 'Administração'])
     await expect(modulos.getByRole('link', { name: 'Laminação' })).toHaveAttribute('aria-current', 'true')
     await expect(modulos).toContainText('Extrusão Em breve')
     const lateral = page.getByRole('complementary')
@@ -151,6 +152,25 @@ test.describe('tablet na horizontal, só toque', () => {
   })
 })
 
+// Tablet em pé (abaixo de 64 rem) só com toque: o painel de dois níveis responde ao toque.
+test.describe('tablet em pé, só toque', () => {
+  test.use({ hasTouch: true, viewport: { width: 768, height: 1024 } })
+  test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'roda uma vez, no projeto desktop'))
+
+  test('toque no módulo troca o nível; toque na função navega e fecha', async ({ page }) => {
+    await entrarEm(page, '/', 'Área de trabalho')
+    expect(await page.evaluate(() => matchMedia('(any-hover: none)').matches)).toBe(true)
+    await page.getByRole('button', { name: 'Abrir menu' }).tap()
+    const painel = page.getByRole('dialog', { name: 'Menu' })
+    await painel.getByRole('button', { name: /^Laminação/ }).tap()
+    await expect(painel.getByRole('heading', { level: 3, name: 'Laminação' })).toBeVisible()
+    await painel.getByRole('link', { name: 'Conferência' }).tap()
+    await expect(painel).toBeHidden()
+    await expect(titulo(page, 'Conferência')).toBeVisible()
+    await semRolagemLateral(page)
+  })
+})
+
 test.describe('celular', () => {
   test.beforeEach(() => test.skip(test.info().project.name !== 'celular', 'só no celular'))
 
@@ -218,6 +238,176 @@ test.describe('celular', () => {
     await expect(titulo(page, 'Ordens de produção')).toBeVisible()
     await expect(page.locator('header')).toContainText('Laminação')
     await expect(page).toHaveTitle('Ordens de produção — Laminação — Polyline')
+  })
+
+  test('dois níveis pelo teclado: principal só com módulos; Laminação e Administração mostram as próprias funções; voltar não muda a página', async ({ page }) => {
+    await entrarEm(page, '/', 'Área de trabalho')
+    const abrir = page.getByRole('button', { name: 'Abrir menu' })
+    await abrir.focus()
+    await page.keyboard.press('Enter')
+    const painel = page.getByRole('dialog', { name: 'Menu' })
+    // Nível principal: módulos, sem nenhuma função interna.
+    await expect(painel.getByRole('link', { name: 'Área de trabalho' })).toBeVisible()
+    await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeVisible()
+    await expect(painel.getByRole('button', { name: /^Administração/ })).toBeVisible()
+    await expect(painel).toContainText('Extrusão')
+    await expect(painel.getByRole('link', { name: 'Perfis' })).toHaveCount(0)
+    await expect(painel.getByRole('link', { name: 'Usuários' })).toHaveCount(0)
+
+    // Entrar na Laminação pelo teclado: título do nível com foco, nível anterior fora do DOM.
+    await painel.getByRole('button', { name: /^Laminação/ }).focus()
+    await page.keyboard.press('Enter')
+    await expect(painel.getByRole('heading', { level: 3, name: 'Laminação' })).toBeFocused()
+    await expect(painel.getByRole('button', { name: /^Administração/ })).toHaveCount(0)
+    await expect(painel.getByRole('link', { name: 'Usuários' })).toHaveCount(0)
+    for (const nome of ['Ordens de produção', 'Conferência', 'Perfis', 'Cores da base', 'Lâminas e acabamentos']) {
+      await expect(painel.getByRole('link', { name: nome })).toBeVisible()
+    }
+
+    // Voltar: muda só o painel; a página continua a mesma e o foco volta ao módulo explorado.
+    await painel.getByRole('button', { name: 'Voltar aos módulos' }).click()
+    await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeFocused()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(titulo(page, 'Área de trabalho')).toBeAttached()
+
+    // Administração: só Usuários; escolher a função fecha o painel e foca o título da página.
+    await painel.getByRole('button', { name: /^Administração/ }).click()
+    await expect(painel.getByRole('heading', { level: 3, name: 'Administração' })).toBeFocused()
+    await expect(painel.getByRole('link', { name: 'Perfis' })).toHaveCount(0)
+    await painel.getByRole('link', { name: 'Usuários' }).click()
+    await expect(painel).toBeHidden()
+    await expect(titulo(page, 'Usuários')).toBeFocused()
+
+    // Reaberto dentro de um módulo, começa nas funções dele.
+    await abrir.click()
+    await expect(painel.getByRole('heading', { level: 3, name: 'Administração' })).toBeVisible()
+    await expect(painel.getByRole('link', { name: 'Usuários' })).toHaveAttribute('aria-current', 'page')
+    await page.keyboard.press('Escape')
+    await expect(abrir).toBeFocused()
+  })
+
+  test('Operador: o painel não oferece Administração', async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Usuário').fill('operador')
+    await page.getByLabel('Senha').fill(SENHA!)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await page.getByRole('button', { name: 'Abrir menu' }).click()
+    const painel = page.getByRole('dialog', { name: 'Menu' })
+    await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeVisible()
+    await expect(painel.getByRole('button', { name: /^Administração/ })).toHaveCount(0)
+    await expect(painel).not.toContainText('Administração')
+  })
+
+  test('janela estreita e baixa (320 × 560 e 844 × 390): os dois níveis rolam por dentro, sem rolagem lateral', async ({ page }) => {
+    for (const [largura, altura] of [[320, 560], [844, 390]] as const) {
+      await page.setViewportSize({ width: largura, height: altura })
+      await entrarEm(page, '/', 'Área de trabalho')
+      await page.getByRole('button', { name: 'Abrir menu' }).click()
+      const painel = page.getByRole('dialog', { name: 'Menu' })
+      const adm = painel.getByRole('button', { name: /^Administração/ })
+      await adm.scrollIntoViewIfNeeded()
+      await expect(adm).toBeInViewport()
+      await painel.getByRole('button', { name: /^Laminação/ }).click()
+      const ultima = painel.getByRole('link', { name: 'Lâminas e acabamentos' })
+      await ultima.scrollIntoViewIfNeeded()
+      await expect(ultima).toBeInViewport()
+      await semRolagemLateral(page)
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: /^Conta de / }).click()
+      await page.getByRole('button', { name: 'Sair' }).click()
+      await expect(titulo(page, 'Entrar')).toBeVisible()
+    }
+  })
+
+  test('texto ampliado a 200 % em 320 px: painel na largura toda, sem rolagem lateral e sem nome partido no meio', async ({ page }) => {
+    // Ampliação como a do usuário: fonte padrão do navegador em 32 px (Configurações → Aparência → Tamanho da
+    // fonte), que também move as media queries em rem. O estilo na raiz (html { font-size: 200% }) é conferido junto.
+    const cdp = await page.context().newCDPSession(page)
+    await page.setViewportSize({ width: 320, height: 560 })
+    await entrarEm(page, '/', 'Área de trabalho')
+    const painel = page.getByRole('dialog', { name: 'Menu' })
+    // Palavras cujo texto ocupa mais de uma linha (quebra dentro da palavra).
+    const partidas = () =>
+      painel.evaluate((d) => {
+        const lista: string[] = []
+        const textos = document.createTreeWalker(d, NodeFilter.SHOW_TEXT)
+        for (let n = textos.nextNode() as Text | null; n; n = textos.nextNode() as Text | null) {
+          if (n.parentElement?.closest('.visualmente-oculto')) continue
+          for (const m of n.data.matchAll(/\S+/g)) {
+            const r = document.createRange()
+            r.setStart(n, m.index)
+            r.setEnd(n, m.index + m[0].length)
+            if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) lista.push(m[0])
+          }
+        }
+        return lista
+      })
+    const conferir = async () => {
+      expect((await painel.boundingBox())!.width).toBeCloseTo(320, 0)
+      expect(await painel.evaluate((d) => d.firstElementChild!.scrollWidth - d.firstElementChild!.clientWidth)).toBeLessThanOrEqual(0)
+      expect(await partidas()).toEqual([])
+      await semRolagemLateral(page)
+    }
+
+    for (const metodo of ['navegador', 'raiz'] as const) {
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: metodo === 'navegador' ? 32 : 16, fixed: 13 } })
+      await page.goto('/')
+      await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+      if (metodo === 'raiz') await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
+
+      await page.getByRole('button', { name: 'Abrir menu' }).click()
+      await conferir()
+      await painel.getByRole('button', { name: /^Administração/ }).click()
+      await expect(painel.getByRole('heading', { name: 'Administração' })).toBeFocused()
+      await conferir()
+      await painel.getByRole('button', { name: 'Voltar aos módulos' }).click()
+      await painel.getByRole('button', { name: /^Laminação/ }).click()
+      await conferir()
+      const ultima = painel.getByRole('link', { name: 'Lâminas e acabamentos' })
+      await ultima.scrollIntoViewIfNeeded()
+      await ultima.click()
+      await expect(titulo(page, 'Lâminas e acabamentos')).toBeFocused()
+      await expect(painel).toBeHidden()
+    }
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } })
+  })
+
+  test('texto ampliado a 200 % em 320 e 390 px: cabeçalho e painel da conta dentro da tela, sem rolagem lateral', async ({ page }) => {
+    // Os dois métodos de 16.5: a media query de 24 rem não acompanhava o estilo na raiz (65 a 216 px de rolagem em
+    // 390 px), e o nome do módulo alargava a página também pela fonte do navegador.
+    const cdp = await page.context().newCDPSession(page)
+    await entrarEm(page, '/laminacao/perfis', 'Perfis')
+    const dentroDaTela = async (nome: RegExp | string) => {
+      const caixa = (await page.getByRole('button', { name: nome }).boundingBox())!
+      const largura = await page.evaluate(() => document.documentElement.clientWidth)
+      expect(caixa.x).toBeGreaterThanOrEqual(0)
+      expect(caixa.x + caixa.width).toBeLessThanOrEqual(largura)
+      expect(caixa.height).toBeGreaterThanOrEqual(44)
+    }
+    for (const largura of [320, 390]) {
+      for (const metodo of ['navegador', 'raiz'] as const) {
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: metodo === 'navegador' ? 32 : 16, fixed: 13 } })
+        await page.setViewportSize({ width: largura, height: 640 })
+        await page.goto('/laminacao/perfis')
+        await expect(titulo(page, 'Perfis')).toBeVisible()
+        if (metodo === 'raiz') await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
+
+        await semRolagemLateral(page)
+        await dentroDaTela('Abrir menu')
+        await dentroDaTela(/^Conta de /)
+        // Marca compacta: só o quadradinho, com o nome no link.
+        const marca = page.getByRole('link', { name: 'Polyline, área de trabalho' })
+        expect((await marca.boundingBox())!.width).toBeLessThan(40)
+        await page.getByRole('button', { name: /^Conta de / }).click()
+        await dentroDaTela('Sair')
+        await semRolagemLateral(page)
+        await page.keyboard.press('Escape')
+      }
+    }
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } })
   })
 
   test('janela baixa (390 × 560): o painel rola por dentro e alcança a última função', async ({ page }) => {

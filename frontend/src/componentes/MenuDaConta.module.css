@@ -77,7 +77,8 @@
   right: 0;
   z-index: 10;
   width: max-content;
-  min-width: 15rem;
+  /* O mínimo também cabe na tela: com o texto ampliado, 15 rem passaria da borda esquerda (min-width vence max-width). */
+  min-width: min(15rem, calc(100vw - 2rem));
   max-width: min(20rem, calc(100vw - 2rem));
   display: grid;
   gap: 0.25rem;
@@ -159,8 +160,26 @@
 }
 
 /* Celular: o cabeçalho também tem o botão de menu e o nome do módulo; fica a inicial. O nome continua no nome
-   acessível do botão ("Conta de …") e no painel. */
+   acessível do botão ("Conta de …") e no painel. O mesmo vale pela largura do cabeçalho da Moldura em em (texto
+   ampliado pela raiz; folga explicada em Moldura.module.css). */
 @media (max-width: 30rem) {
+  .gatilho {
+    gap: 0.375rem;
+    padding-right: 0.625rem;
+  }
+
+  .nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@container cabecalho (max-width: calc(30em - 20px)) {
   .gatilho {
     gap: 0.375rem;
     padding-right: 0.625rem;

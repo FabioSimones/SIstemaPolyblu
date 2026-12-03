@@ -18,6 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -43,6 +45,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import polyline.identidade.Role;
 import polyline.identidade.aplicacao.ServicoDeAutenticacao;
+import polyline.identidade.infra.ContaDaSessao;
+import polyline.identidade.infra.UsuariosJdbc;
 
 @RestController
 @RequestMapping(path = "/api/auth", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -63,15 +67,17 @@ class AutenticacaoController {
 	private static final Logger log = LoggerFactory.getLogger(AutenticacaoController.class);
 
 	private final ServicoDeAutenticacao servico;
+	private final UsuariosJdbc usuarios;
 	private final SecurityContextRepository repositorioDeContexto;
 	private final CsrfTokenRepository repositorioCsrf;
 	private final String cookieDeSessao;
 	private final SecurityContextHolderStrategy contextos = SecurityContextHolder.getContextHolderStrategy();
 	private final ChangeSessionIdAuthenticationStrategy fixacaoDeSessao = new ChangeSessionIdAuthenticationStrategy();
 
-	AutenticacaoController(ServicoDeAutenticacao servico, SecurityContextRepository repositorioDeContexto,
+	AutenticacaoController(ServicoDeAutenticacao servico, UsuariosJdbc usuarios, SecurityContextRepository repositorioDeContexto,
 			CsrfTokenRepository repositorioCsrf, @Value("${server.servlet.session.cookie.name}") String cookieDeSessao) {
 		this.servico = servico;
+		this.usuarios = usuarios;
 		this.repositorioDeContexto = repositorioDeContexto;
 		this.repositorioCsrf = repositorioCsrf;
 		this.cookieDeSessao = cookieDeSessao;
@@ -97,12 +103,24 @@ class AutenticacaoController {
 
 	@Schema(description = "Usuário autenticado")
 	record UsuarioAutenticado(@Schema(example = "supervisor") String usuario,
-			@Schema(example = "[\"Supervisor\"]") List<String> roles) {
+			@Schema(example = "[\"Supervisor\"]", description = "Vazia enquanto a troca de senha for obrigatória") List<String> roles,
+			@Schema(description = "Senha temporária: só a troca de senha (POST /api/auth/senha) é permitida até ela ser trocada")
+			boolean trocaDeSenhaObrigatoria) {
 
 		static UsuarioAutenticado de(Authentication autenticacao) {
 			List<String> roles = autenticacao.getAuthorities().stream().map(GrantedAuthority::getAuthority)
 				.map(Role::daAutoridade).flatMap(java.util.Optional::stream).map(Role::nome).sorted().toList();
-			return new UsuarioAutenticado(autenticacao.getName(), roles);
+			boolean troca = autenticacao.getPrincipal() instanceof ContaDaSessao conta && conta.trocaDeSenhaObrigatoria();
+			return new UsuarioAutenticado(autenticacao.getName(), roles, troca);
+		}
+	}
+
+	@Schema(description = "Troca da própria senha")
+	record TrocaDeSenha(@Schema(format = "password") String senhaAtual, @Schema(format = "password") String novaSenha) {
+
+		@Override
+		public String toString() {
+			return "TrocaDeSenha[***]";
 		}
 	}
 
@@ -126,7 +144,11 @@ class AutenticacaoController {
 	@ApiResponse(responseCode = "503", description = "Não foi possível verificar as credenciais agora", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
 	UsuarioAutenticado login(@Valid @RequestBody Credenciais credenciais, HttpServletRequest requisicao, HttpServletResponse resposta) {
 		Authentication autenticacao = servico.autenticar(credenciais.usuario(), credenciais.senha());
+		return abrirSessao(autenticacao, requisicao, resposta);
+	}
 
+	/** Grava a autenticação na sessão (com novo identificador) e emite um novo token CSRF. */
+	private UsuarioAutenticado abrirSessao(Authentication autenticacao, HttpServletRequest requisicao, HttpServletResponse resposta) {
 		// Proteção contra fixação de sessão: se já havia sessão, ela recebe um novo identificador.
 		fixacaoDeSessao.onAuthentication(autenticacao, requisicao, resposta);
 		SecurityContext contexto = contextos.createEmptyContext();
@@ -147,6 +169,26 @@ class AutenticacaoController {
 	@ApiResponse(responseCode = "401", description = "Sem sessão válida", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
 	UsuarioAutenticado eu(Authentication autenticacao) {
 		return UsuarioAutenticado.de(autenticacao);
+	}
+
+	@PostMapping(path = "/senha", consumes = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "5. Troca a própria senha", description = """
+			Exige sessão e o cabeçalho X-XSRF-TOKEN. Também é a troca obrigatória do primeiro acesso (senha temporária).
+			Encerra as outras sessões da conta; a sessão atual continua, com novo identificador e novo token CSRF.
+			Senha atual errada conta como tentativa de login (mesmo bloqueio temporário) e responde 400.""")
+	@ApiResponse(responseCode = "200", description = "Senha trocada; devolve o usuário da sessão")
+	@ApiResponse(responseCode = "400", description = "Senha atual não confere ou nova senha recusada (lista em erros)", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "401", description = "Sem sessão válida", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "Token CSRF ausente ou inválido", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "409", description = "A conta foi alterada por um gestor durante a troca", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+	UsuarioAutenticado trocarSenha(@AuthenticationPrincipal ContaDaSessao conta, @RequestBody TrocaDeSenha corpo,
+			HttpServletRequest requisicao, HttpServletResponse resposta) {
+		servico.trocarSenha(conta, corpo.senhaAtual(), corpo.novaSenha());
+		// Sessão atualizada com a nova versão da conta (as demais sessões dela deixam de valer).
+		var atualizada = (ContaDaSessao) usuarios.loadUserByUsername(conta.getUsername());
+		atualizada.eraseCredentials(); // o hash não fica na sessão (como no login)
+		return abrirSessao(UsernamePasswordAuthenticationToken.authenticated(atualizada, null, atualizada.getAuthorities()), requisicao,
+				resposta);
 	}
 
 	@PostMapping("/logout")

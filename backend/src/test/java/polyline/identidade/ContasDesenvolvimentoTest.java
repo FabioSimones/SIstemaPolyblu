@@ -102,7 +102,7 @@ class ContasDesenvolvimentoTest {
 	}
 
 	@Test
-	void cria_as_quatro_contas_com_uma_role_cada_e_a_segunda_execucao_nao_duplica_nem_troca_a_senha() {
+	void cria_as_cinco_contas_com_uma_role_cada_e_a_segunda_execucao_nao_duplica_nem_troca_a_senha() {
 		String senha = senhaAleatoria();
 		preparador(true).preparar(ambiente("dev", "true", senha));
 
@@ -117,7 +117,7 @@ class ContasDesenvolvimentoTest {
 		// Segunda execução, com OUTRA senha configurada: não duplica, devolve a role e NÃO redefine a senha.
 		String outraSenha = senhaAleatoria();
 		preparador(true).preparar(ambiente("dev", "true", outraSenha));
-		assertThat(contasExistentes()).isEqualTo(4);
+		assertThat(contasExistentes()).isEqualTo(ContasDesenvolvimento.CONTAS.size());
 		assertThat(usuarios.roles("operador")).containsExactly(Role.OPERADOR);
 		for (ContasDesenvolvimento.Conta conta : ContasDesenvolvimento.CONTAS) {
 			String hash = usuarios.loadUserByUsername(conta.usuario()).getPassword();

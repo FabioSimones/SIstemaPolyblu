@@ -31,8 +31,23 @@
     border-color var(--dur-cor) ease;
 }
 
-a.modulo:hover {
+a.modulo:hover,
+button.modulo:hover {
   background: var(--cor-superficie-suave);
+}
+
+/* Módulo com funções no painel do celular: botão com a aparência dos links de módulo e a seta do próximo nível. */
+button.modulo {
+  background: transparent;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.modulo svg {
+  flex: none;
+  color: var(--cor-texto-secundario);
 }
 
 /* Módulo ativo: a seleção da identidade (laranja suave com borda de marca), não só cor de texto. */
@@ -70,12 +85,20 @@ a.modulo:hover {
 .painel .modulo {
   width: 100%;
   justify-content: space-between;
+  /* Com fonte ampliada num celular estreito, o nome quebra em vez de criar rolagem lateral. */
+  white-space: normal;
+  text-align: start;
 }
 
 .painel .etiqueta {
   padding: 0.125rem 0.5rem;
   border: 1px dashed var(--cor-borda-campo);
   border-radius: var(--raio-pilula);
+}
+
+/* Sem espaço na linha, "Em breve" desce para a linha de baixo em vez de espremer o nome. */
+.painel .emBreve {
+  flex-wrap: wrap;
 }
 
 /* ---- Funções ------------------------------------------------------------------------------------------------- */
@@ -176,5 +199,41 @@ a.modulo:hover {
   .funcoes[data-recolhido='true'] .funcao:hover .rotulo,
   .funcoes[data-recolhido='true'] .funcao:focus-visible .rotulo {
     opacity: 1;
+  }
+}
+
+/* Computador estreito (64 a 80 rem): com a Administração, os módulos ficam mais justos para caber em 1024 px. */
+@media (max-width: 80rem) {
+  .barra .modulos {
+    gap: 0.125rem;
+  }
+
+  .barra .modulo {
+    padding: 0 0.625rem;
+  }
+
+  .barra .emBreve {
+    padding: 0 0.375rem;
+  }
+}
+
+/* Painel estreito para o tamanho do texto (ver PainelDeNavegacao.module.css): recuos laterais em px, que não crescem
+   com o texto; a largura vai para os nomes. */
+@container painel-de-navegacao (max-width: 15em) {
+  .painel .modulo {
+    padding-inline: 12px;
+  }
+
+  .painel .etiqueta {
+    padding-inline: 6px;
+  }
+
+  .rotuloGrupo {
+    padding-inline: 4px;
+  }
+
+  .funcao {
+    gap: 8px;
+    padding-inline: 12px;
   }
 }

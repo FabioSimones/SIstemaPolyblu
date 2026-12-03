@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { UsuarioAutenticado } from '../api/autenticacao'
 import { TITULO_FALHA_CSRF } from '../api/cliente'
 
-export const SUPERVISOR: UsuarioAutenticado = { usuario: 'supervisor', roles: ['Supervisor'] }
+export const SUPERVISOR: UsuarioAutenticado = { usuario: 'supervisor', roles: ['Supervisor'], trocaDeSenhaObrigatoria: false }
 export const SENHA_CORRETA = 'senha-dos-testes-123'
 
 type Requisicao = { metodo: string; caminho: string; cabecalhos: Headers; corpo: unknown; signal: AbortSignal | null | undefined }

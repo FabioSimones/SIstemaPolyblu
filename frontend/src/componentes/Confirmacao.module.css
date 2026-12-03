@@ -1,0 +1,38 @@
+/* Diálogo de confirmação: painel centralizado (raio de painel), fundo escurecido. */
+.dialogo {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 16px 48px -12px rgba(20, 20, 20, 0.35);
+}
+
+.dialogo::backdrop {
+  background: rgba(20, 20, 20, 0.4);
+}
+
+.titulo {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.texto {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--cor-texto-secundario);
+}
+
+.texto p {
+  margin: 0;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}

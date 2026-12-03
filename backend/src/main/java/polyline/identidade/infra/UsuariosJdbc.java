@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -42,20 +42,25 @@ public class UsuariosJdbc implements UserDetailsService {
 	public UserDetails loadUserByUsername(String nomeUsuario) {
 		String nome = normalizar(nomeUsuario);
 		// O bloqueio temporário é controlado em registrarTentativa (antes da senha), não aqui.
-		var dados = jdbc.sql("SELECT id, senha_hash, ativo FROM usuarios WHERE nome_usuario = :nome")
+		var dados = jdbc.sql("SELECT id, senha_hash, ativo, versao, troca_de_senha_obrigatoria FROM usuarios WHERE nome_usuario = :nome")
 			.param("nome", nome)
-			.query((rs, i) -> new Dados(rs.getLong("id"), rs.getString("senha_hash"), rs.getBoolean("ativo")))
+			.query((rs, i) -> new Dados(rs.getLong("id"), rs.getString("senha_hash"), rs.getBoolean("ativo"), rs.getInt("versao"),
+					rs.getBoolean("troca_de_senha_obrigatoria")))
 			.optional()
 			.orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
-		String[] autoridades = rolesDe(dados.id()).stream().map(Role::autoridade).toArray(String[]::new);
-		return User.withUsername(nome)
-			.password(dados.senhaHash())
-			.disabled(!dados.ativo())
-			.authorities(autoridades)
-			.build();
+		// Troca de senha pendente: sessão sem roles, que não acessa nenhum módulo (ver ContaDaSessao).
+		var autoridades = dados.trocaObrigatoria() ? List.<SimpleGrantedAuthority>of()
+				: rolesDe(dados.id()).stream().map(r -> new SimpleGrantedAuthority(r.autoridade())).toList();
+		return new ContaDaSessao(dados.id(), nome, dados.senhaHash(), dados.ativo(), dados.versao(), dados.trocaObrigatoria(), autoridades);
 	}
 
-	private record Dados(long id, String senhaHash, boolean ativo) {
+	private record Dados(long id, String senhaHash, boolean ativo, int versao, boolean trocaObrigatoria) {
+	}
+
+	/** A sessão aberta com esta conta continua valendo: a conta existe, está ativa e não mudou desde o login. */
+	public boolean sessaoValida(long id, int versao) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM usuarios WHERE id = :id AND ativo AND versao = :versao)")
+			.param("id", id).param("versao", versao).query(Boolean.class).single();
 	}
 
 	public boolean existe(String nomeUsuario) {
@@ -75,11 +80,15 @@ public class UsuariosJdbc implements UserDetailsService {
 		return id;
 	}
 
-	/** Garante a role sem duplicar, só em conta ativa; não mexe na senha. Devolve se a conta está ativa. */
+	/**
+	 * Devolve a role só a conta ativa que não tem nenhuma (falha entre criar e atribuir); não mexe na senha nem
+	 * desfaz uma troca de perfil feita pela administração. Devolve se a conta está ativa.
+	 */
 	public boolean garantirRoleSeAtiva(String nomeUsuario, Role role) {
 		int linhas = jdbc.sql("""
 				INSERT INTO usuario_roles (usuario_id, role)
-				SELECT id, :role FROM usuarios WHERE nome_usuario = :nome AND ativo
+				SELECT u.id, :role FROM usuarios u WHERE u.nome_usuario = :nome AND u.ativo
+				    AND NOT EXISTS (SELECT 1 FROM usuario_roles r WHERE r.usuario_id = u.id)
 				ON CONFLICT (usuario_id, role) DO NOTHING""")
 			.param("role", role.name()).param("nome", normalizar(nomeUsuario)).update();
 		return linhas > 0 || jdbc.sql("SELECT EXISTS (SELECT 1 FROM usuarios WHERE nome_usuario = :nome AND ativo)")
