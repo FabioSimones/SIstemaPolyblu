@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Funcao } from '../navegacao/estrutura'
 import inicio from './PaginaInicio.module.css'
 
@@ -9,7 +9,7 @@ import inicio from './PaginaInicio.module.css'
 export function PaginaFuncao({ funcao }: { funcao: Funcao }) {
   const refTitulo = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = `${funcao.rotulo} — Laminação — Polyline`
     refTitulo.current?.focus()
   }, [funcao])

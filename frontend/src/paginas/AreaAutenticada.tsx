@@ -45,7 +45,9 @@ export function AreaAutenticada({ usuario }: { usuario: UsuarioAutenticado }) {
           </div>
         </>
       }
-      direita={<MenuDaConta usuario={usuario.usuario} roles={usuario.roles} saindo={sair.isPending} aoSair={() => sair.mutate()} />}
+      direita={
+        <MenuDaConta usuario={usuario.usuario} roles={usuario.roles} imagem={usuario.imagem} comImagemDoPerfil saindo={sair.isPending} aoSair={() => sair.mutate()} />
+      }
       lateral={modulo?.grupos ? <MenuLateral modulo={modulo} /> : undefined}
     >
       <Outlet />

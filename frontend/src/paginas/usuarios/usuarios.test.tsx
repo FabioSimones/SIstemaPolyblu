@@ -3,15 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { UsuarioAutenticado } from '../../api/autenticacao'
 import type { DadosPessoais, UsuarioDetalhe } from '../../api/usuarios'
-import { SUPERVISOR, criarBackendFalso, json, problema } from '../../testes/backendFalso'
+import { PADRAO, SUPERVISOR, criarBackendFalso, json, problema } from '../../testes/backendFalso'
 import { renderizar } from '../../testes/renderizar'
 
 afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/'
 })
 
-const OPERADOR: UsuarioAutenticado = { usuario: 'operador', roles: ['Operador'], trocaDeSenhaObrigatoria: false }
-const AJUDANTE: UsuarioAutenticado = { usuario: 'ajudante', roles: ['Ajudante de operador'], trocaDeSenhaObrigatoria: false }
+const OPERADOR: UsuarioAutenticado = { usuario: 'operador', roles: ['Operador'], trocaDeSenhaObrigatoria: false, imagem: PADRAO }
+const AJUDANTE: UsuarioAutenticado = { usuario: 'ajudante', roles: ['Ajudante de operador'], trocaDeSenhaObrigatoria: false, imagem: PADRAO }
 /** Conta anterior aos dados pessoais: nada informado, versão 0. */
 const SEM_DADOS: DadosPessoais = { nomeCompleto: null, apelido: null, dataNascimento: null, email: null, telefone: null, versao: 0 }
 const titulo = (nome: string) => screen.findByRole('heading', { level: 1, name: nome })
@@ -69,6 +69,26 @@ describe('Administração → Usuários', () => {
     const linha = (await screen.findByRole('link', { name: 'maria.souza' })).closest('tr')!
     expect(within(linha).getByText('Operador')).toBeInTheDocument()
     expect(within(linha).getByText('Ativo')).toBeInTheDocument()
+  })
+
+  it('o título recebe o foco na mesma atualização em que aparece, sem intervalo sem foco', async () => {
+    // Regressão do teste intermitente acima: com o foco num efeito passivo, o título existia por um instante sem foco,
+    // e a conferência logo depois de encontrá-lo dependia da carga da máquina.
+    backendDoSupervisor()
+    const focadoAoAparecer = new Promise<boolean>((resolver) => {
+      const observador = new MutationObserver(() => {
+        const h1 = document.querySelector('#conteudo h1')
+        if (h1?.textContent !== 'Usuários') return
+        observador.disconnect()
+        resolver(document.activeElement === h1)
+      })
+      observador.observe(document.body, { childList: true, subtree: true })
+    })
+    renderizar('/administracao')
+    // Premissa: o título surge depois das respostas assíncronas, fora do act (dentro dele, os efeitos passivos rodariam
+    // antes do observador e o teste não pegaria a regressão).
+    expect(document.querySelector('#conteudo h1')).toBeNull()
+    expect(await focadoAoAparecer).toBe(true)
   })
 
   it('Inativar pede confirmação; cancelar não grava; confirmar envia a versão e avisa o resultado', async () => {
@@ -273,18 +293,20 @@ describe('dados pessoais e Ajudante de operador', () => {
 })
 
 describe('primeiro acesso', () => {
-  it('com senha temporária, só a troca de senha aparece; depois da troca, a área autenticada abre', async () => {
-    const backend = criarBackendFalso({ sessao: { usuario: 'novo', roles: [], trocaDeSenhaObrigatoria: true } })
+  it('com senha temporária, só a troca de senha aparece; depois da troca, o mural abre com o título em foco', async () => {
+    const backend = criarBackendFalso({ sessao: { usuario: 'novo', roles: [], trocaDeSenhaObrigatoria: true, imagem: PADRAO } })
     backend.substituir('POST /api/auth/senha', (r) => {
       const { senhaAtual } = r.corpo as { senhaAtual: string }
       if (senhaAtual !== 'Temporaria-123') {
         return json(400, { title: 'Dados inválidos', status: 400, detail: 'x', erros: [{ campo: 'senhaAtual', mensagem: 'A senha atual não confere. Confira e tente de novo.' }] })
       }
-      backend.estado.sessao = { usuario: 'novo', roles: ['Operador'], trocaDeSenhaObrigatoria: false }
+      backend.estado.sessao = { usuario: 'novo', roles: ['Operador'], trocaDeSenhaObrigatoria: false, imagem: PADRAO }
       return json(200, backend.estado.sessao)
     })
-    renderizar('/laminacao/perfis')
+    const { roteador } = renderizar('/laminacao/perfis')
     expect(await titulo('Troque sua senha')).toHaveFocus()
+    // O mural não aparece (nem é consultado) durante a troca obrigatória.
+    expect(backend.rotas().filter((r) => r.includes('/api/mural'))).toEqual([])
     expect(screen.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
     const u = userEvent.setup()
 
@@ -306,7 +328,8 @@ describe('primeiro acesso', () => {
     await u.type(screen.getByLabelText('Confirme a nova senha'), 'Nova-senha-123')
     await u.click(screen.getByRole('button', { name: 'Trocar senha' }))
 
-    expect(await titulo('Perfis')).toBeInTheDocument()
+    expect(await titulo('Mural')).toHaveFocus()
+    expect(roteador.state.location.pathname).toBe('/')
     expect(screen.getByText('Senha trocada.')).toBeInTheDocument()
   })
 })

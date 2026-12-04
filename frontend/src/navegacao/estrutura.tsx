@@ -2,12 +2,20 @@ import type { ReactNode } from 'react'
 
 /**
  * Módulos do topo e suas funções. Laminação e Administração têm rotas; os demais aparecem como "Em breve", sem link.
- * Administração (gestão de usuários) só aparece para Admin, Gerente e Supervisor; quem decide o acesso é a API.
+ * Administração (gestão de usuários) só aparece para Admin, Gerente e Supervisor, e Informativos dentro dela só para
+ * Admin e Gerente; quem decide o acesso é a API.
  * Funções derivadas dos requisitos confirmados da laminação (docs/funcional/01-LAMINACAO.md): OP (L-175 a L-177),
  * conferência (L-157 a L-159), perfis (L-183 a L-194), cores da base e lâminas/acabamentos (L-195). Apontamentos,
  * setup e observações ficam dentro da OP (L-130, L-137), por isso não são entradas do menu.
  */
-export type Funcao = { caminho: string; rotulo: string; descricao: string; icone: ReactNode }
+export type Funcao = {
+  caminho: string
+  rotulo: string
+  descricao: string
+  icone: ReactNode
+  /** Roles que veem a função; sem a lista, todas as que veem o módulo. */
+  roles?: string[]
+}
 
 function Icone({ children }: { children: ReactNode }) {
   return (
@@ -75,6 +83,19 @@ export const GRUPOS_ADMINISTRACAO: { rotulo: string; funcoes: Funcao[] }[] = [
       },
     ],
   },
+  {
+    rotulo: 'Comunicação',
+    funcoes: [
+      {
+        caminho: 'informativos',
+        rotulo: 'Informativos',
+        descricao: 'Avisos do mural: cadastro, período, imagem e publicação.',
+        // Quadro de avisos no suporte.
+        icone: <Icone><rect x="3.25" y="3.5" width="13.5" height="10" rx="1.5" /><path d="M6.5 7h7 M6.5 10h4.5 M10 13.5v3.25 M7.5 16.75h5" /></Icone>,
+        roles: ['Admin', 'Gerente'],
+      },
+    ],
+  },
 ]
 
 export type Modulo = {
@@ -102,4 +123,10 @@ export const MODULOS: Modulo[] = [
   },
 ]
 
-export const modulosVisiveis = (roles: string[]) => MODULOS.filter((m) => !m.roles || m.roles.some((r) => roles.includes(r)))
+const ve = (permitidas: string[] | undefined, roles: string[]) => !permitidas || permitidas.some((r) => roles.includes(r))
+
+export const modulosVisiveis = (roles: string[]) => MODULOS.filter((m) => ve(m.roles, roles))
+
+/** Grupos do módulo só com as funções que a sessão vê (grupo sem nenhuma some). */
+export const gruposVisiveis = (modulo: Modulo, roles: string[]) =>
+  (modulo.grupos ?? []).map((g) => ({ ...g, funcoes: g.funcoes.filter((f) => ve(f.roles, roles)) })).filter((g) => g.funcoes.length > 0)

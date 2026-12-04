@@ -58,7 +58,25 @@ class DocumentacaoDevTest {
 			.andExpect(jsonPath("$.paths['/api/usuarios/{id}/dados-pessoais'].put").exists())
 			// Sem exclusão física de usuários (decisão do Fábio, 2026-12-01).
 			.andExpect(jsonPath("$.paths['/api/usuarios/{id}'].delete").doesNotExist())
-			.andExpect(jsonPath("$.paths.length()").value(19));
+			// Imagem da própria conta (sem id de conta na rota), mural e informativos (2026-12-03).
+			.andExpect(jsonPath("$.paths['/api/conta/imagem/avatar'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/conta/imagem/foto'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/conta/imagem'].delete").exists())
+			.andExpect(jsonPath("$.paths['/api/fotos/{chave}'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/mural/aniversariantes'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/mural/aniversariantes/apresentacao'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/mural/informativos'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}'].get").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}/publicacao'].put").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}/imagem'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}/imagem'].delete").exists())
+			.andExpect(jsonPath("$.paths['/api/informativos/imagens/{chave}'].get").exists())
+			// Sem exclusão de informativo (proposta M-12).
+			.andExpect(jsonPath("$.paths['/api/informativos/{id}'].delete").doesNotExist())
+			.andExpect(jsonPath("$.paths.length()").value(31));
 	}
 
 	@Test

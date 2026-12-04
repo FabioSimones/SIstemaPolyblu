@@ -88,7 +88,7 @@ export function lerCookie(nome: string): string | null {
 export function classificar(status: number, problema: Problema, contexto: 'login' | 'geral'): TipoDeErro {
   if (status === 401) return contexto === 'login' ? 'credenciais' : 'nao-autenticado'
   if (status === 403) return problema.title === TITULO_FALHA_CSRF ? 'csrf' : 'permissao'
-  if (status === 400) return 'validacao'
+  if (status === 400 || status === 413) return 'validacao' // 413: arquivo acima do limite de envio
   if (status === 404) return 'nao-encontrado'
   if (status === 409) return 'conflito'
   if (status >= 500) return 'indisponivel'
@@ -96,7 +96,8 @@ export function classificar(status: number, problema: Problema, contexto: 'login
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST' | 'PUT'
+  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  /** Objeto enviado como JSON, ou FormData (multipart; o navegador define o Content-Type com o separador). */
   corpo?: unknown
   signal?: AbortSignal | undefined
   contexto?: 'login' | 'geral'
@@ -133,7 +134,9 @@ export async function requisicao<T>(caminho: string, opcoes: Opcoes = {}): Promi
     cabecalhos[CABECALHO_CSRF] = lerCookie(COOKIE_CSRF) ?? (await obterTokenCsrf(opcoes.signal))
   }
   const init: RequestInit = { method: metodo, headers: cabecalhos, credentials: 'same-origin', cache: 'no-store' }
-  if (opcoes.corpo !== undefined) {
+  if (opcoes.corpo instanceof FormData) {
+    init.body = opcoes.corpo
+  } else if (opcoes.corpo !== undefined) {
     cabecalhos['Content-Type'] = 'application/json'
     init.body = JSON.stringify(opcoes.corpo)
   }
@@ -158,4 +161,11 @@ export async function requisicao<T>(caminho: string, opcoes: Opcoes = {}): Promi
   // os exibe como texto.
   const erros = tipo === 'nao-autenticado' || tipo === 'csrf' ? [] : errosDoProblema(problema)
   throw new ErroApi(tipo, resposta.status, erros[0]?.mensagem ?? MENSAGENS[tipo], erros)
+}
+
+/** Resposta obrigatória: corpo vazio onde a API sempre devolve algo é erro inesperado. */
+export async function exigir<T>(promessa: Promise<T | undefined>): Promise<T> {
+  const valor = await promessa
+  if (valor === undefined) throw new ErroApi('inesperado', null, 'Resposta vazia do servidor.')
+  return valor
 }

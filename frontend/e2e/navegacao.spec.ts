@@ -158,7 +158,7 @@ test.describe('tablet em pé, só toque', () => {
   test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'roda uma vez, no projeto desktop'))
 
   test('toque no módulo troca o nível; toque na função navega e fecha', async ({ page }) => {
-    await entrarEm(page, '/', 'Área de trabalho')
+    await entrarEm(page, '/', 'Mural')
     expect(await page.evaluate(() => matchMedia('(any-hover: none)').matches)).toBe(true)
     await page.getByRole('button', { name: 'Abrir menu' }).tap()
     const painel = page.getByRole('dialog', { name: 'Menu' })
@@ -241,13 +241,13 @@ test.describe('celular', () => {
   })
 
   test('dois níveis pelo teclado: principal só com módulos; Laminação e Administração mostram as próprias funções; voltar não muda a página', async ({ page }) => {
-    await entrarEm(page, '/', 'Área de trabalho')
+    await entrarEm(page, '/', 'Mural')
     const abrir = page.getByRole('button', { name: 'Abrir menu' })
     await abrir.focus()
     await page.keyboard.press('Enter')
     const painel = page.getByRole('dialog', { name: 'Menu' })
     // Nível principal: módulos, sem nenhuma função interna.
-    await expect(painel.getByRole('link', { name: 'Área de trabalho' })).toBeVisible()
+    await expect(painel.getByRole('link', { name: 'Mural' })).toBeVisible()
     await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeVisible()
     await expect(painel.getByRole('button', { name: /^Administração/ })).toBeVisible()
     await expect(painel).toContainText('Extrusão')
@@ -268,7 +268,7 @@ test.describe('celular', () => {
     await painel.getByRole('button', { name: 'Voltar aos módulos' }).click()
     await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeFocused()
     await expect(page).toHaveURL(/\/$/)
-    await expect(titulo(page, 'Área de trabalho')).toBeAttached()
+    await expect(titulo(page, 'Mural')).toBeAttached()
 
     // Administração: só Usuários; escolher a função fecha o painel e foca o título da página.
     await painel.getByRole('button', { name: /^Administração/ }).click()
@@ -291,7 +291,7 @@ test.describe('celular', () => {
     await page.getByLabel('Usuário').fill('operador')
     await page.getByLabel('Senha').fill(SENHA!)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await page.getByRole('button', { name: 'Abrir menu' }).click()
     const painel = page.getByRole('dialog', { name: 'Menu' })
     await expect(painel.getByRole('button', { name: /^Laminação/ })).toBeVisible()
@@ -302,7 +302,7 @@ test.describe('celular', () => {
   test('janela estreita e baixa (320 × 560 e 844 × 390): os dois níveis rolam por dentro, sem rolagem lateral', async ({ page }) => {
     for (const [largura, altura] of [[320, 560], [844, 390]] as const) {
       await page.setViewportSize({ width: largura, height: altura })
-      await entrarEm(page, '/', 'Área de trabalho')
+      await entrarEm(page, '/', 'Mural')
       await page.getByRole('button', { name: 'Abrir menu' }).click()
       const painel = page.getByRole('dialog', { name: 'Menu' })
       const adm = painel.getByRole('button', { name: /^Administração/ })
@@ -325,7 +325,7 @@ test.describe('celular', () => {
     // fonte), que também move as media queries em rem. O estilo na raiz (html { font-size: 200% }) é conferido junto.
     const cdp = await page.context().newCDPSession(page)
     await page.setViewportSize({ width: 320, height: 560 })
-    await entrarEm(page, '/', 'Área de trabalho')
+    await entrarEm(page, '/', 'Mural')
     const painel = page.getByRole('dialog', { name: 'Menu' })
     // Palavras cujo texto ocupa mais de uma linha (quebra dentro da palavra).
     const partidas = () =>
@@ -353,7 +353,7 @@ test.describe('celular', () => {
     for (const metodo of ['navegador', 'raiz'] as const) {
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: metodo === 'navegador' ? 32 : 16, fixed: 13 } })
       await page.goto('/')
-      await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+      await expect(titulo(page, 'Mural')).toBeVisible()
       if (metodo === 'raiz') await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('32px')
 
@@ -399,7 +399,7 @@ test.describe('celular', () => {
         await dentroDaTela('Abrir menu')
         await dentroDaTela(/^Conta de /)
         // Marca compacta: só o quadradinho, com o nome no link.
-        const marca = page.getByRole('link', { name: 'Polyline, área de trabalho' })
+        const marca = page.getByRole('link', { name: 'Polyline, mural' })
         expect((await marca.boundingBox())!.width).toBeLessThan(40)
         await page.getByRole('button', { name: /^Conta de / }).click()
         await dentroDaTela('Sair')

@@ -5,7 +5,7 @@ import { ListaDeFuncoes, ListaDeModulos, useModuloAtivo } from './Listas'
 import estilos from './PainelDeNavegacao.module.css'
 
 /**
- * Navegação no celular e no tablet, em dois níveis no mesmo painel: o principal (Área de trabalho e módulos) e o de um
+ * Navegação no celular e no tablet, em dois níveis no mesmo painel: o principal (Mural e módulos) e o de um
  * módulo (título, "Voltar aos módulos" e as funções). Abre no módulo da página atual; fora de um módulo, no principal.
  * Só um nível fica no DOM, e a troca é imediata (navegação frequente, sem movimento).
  * <dialog> modal: o navegador bloqueia o fundo (inert), fecha com Esc e devolve o foco ao botão. Aqui ficam o

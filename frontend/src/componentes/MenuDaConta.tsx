@@ -1,10 +1,16 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
+import { Link } from 'react-router'
+import type { Imagem } from '../api/conta'
 import { Botao } from './Botao'
 import estilos from './MenuDaConta.module.css'
+import { Retrato } from './Retrato'
 
 type Props = {
   usuario: string
   roles: string[]
+  imagem: Imagem
+  /** Link para a página "Imagem do perfil" (fora da troca obrigatória de senha, em que só a troca está disponível). */
+  comImagemDoPerfil?: boolean
   saindo: boolean
   aoSair: () => void
 }
@@ -14,7 +20,7 @@ type Props = {
  * Abre no clique ou pelo teclado; fecha com Esc (devolvendo o foco ao botão), clique fora ou foco saindo do controle.
  * Animação só em CSS e só quando o comando vem do ponteiro; pelo teclado (Enter, Espaço, Esc, Tab) a troca é imediata.
  */
-export function MenuDaConta({ usuario, roles, saindo, aoSair }: Props) {
+export function MenuDaConta({ usuario, roles, imagem, comImagemDoPerfil = false, saindo, aoSair }: Props) {
   const [aberto, setAberto] = useState(false)
   const [peloTeclado, setPeloTeclado] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
@@ -55,8 +61,6 @@ export function MenuDaConta({ usuario, roles, saindo, aoSair }: Props) {
     }
   }
 
-  const inicial = usuario.trim().charAt(0).toUpperCase() || '?'
-
   return (
     <div ref={raiz} className={estilos.raiz} data-instantaneo={peloTeclado} onBlur={aoPerderFoco}>
       <button
@@ -67,9 +71,7 @@ export function MenuDaConta({ usuario, roles, saindo, aoSair }: Props) {
         aria-controls={idPainel}
         onClick={alternar}
       >
-        <span className={estilos.inicial} aria-hidden="true">
-          {inicial}
-        </span>
+        <Retrato imagem={imagem} nome={usuario} tamanho={2} />
         <span className={estilos.nome}>
           <span className="visualmente-oculto">Conta de</span> {usuario}
         </span>
@@ -86,12 +88,30 @@ export function MenuDaConta({ usuario, roles, saindo, aoSair }: Props) {
         role="group"
         aria-label="Sua conta"
       >
-        <p className={estilos.rotulo}>Conectado como</p>
-        <p className={estilos.usuario}>{usuario}</p>
+        <div className={estilos.identidade}>
+          <Retrato imagem={imagem} nome={usuario} tamanho={3} />
+          <div className={estilos.quem}>
+            <p className={estilos.rotulo}>Conectado como</p>
+            <p className={estilos.usuario}>{usuario}</p>
+          </div>
+        </div>
         <p className={estilos.funcoes}>
           <span className={estilos.rotuloFuncao}>{roles.length === 1 ? 'Função: ' : 'Funções: '}</span>
           {roles.join(', ')}
         </p>
+        {comImagemDoPerfil && (
+          // A página abre com o foco no título, o que fecha o painel (saída do foco); fecha também aqui, já no clique.
+          <Link
+            to="/conta/imagem"
+            className={estilos.acao}
+            onClick={(e) => {
+              setPeloTeclado(e.detail === 0)
+              setAberto(false)
+            }}
+          >
+            Imagem do perfil
+          </Link>
+        )}
         <Botao variante="secundario" carregando={saindo} textoCarregando="Saindo…" onClick={aoSair} className={estilos.sair}>
           Sair
         </Botao>

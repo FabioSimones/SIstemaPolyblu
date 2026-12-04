@@ -36,4 +36,27 @@ public final class Politicas {
 	public static <T> AuthorizationManager<T> gerenciarUsuarios() {
 		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name(), Role.SUPERVISOR.name());
 	}
+
+	/**
+	 * Mural (aniversariantes, informativos vigentes e as imagens deles) e a própria imagem do perfil: as cinco roles,
+	 * listadas uma a uma. A sessão com troca de senha pendente não tem roles e é recusada.
+	 */
+	public static <T> AuthorizationManager<T> acessarMural() {
+		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name(), Role.SUPERVISOR.name(),
+				Role.OPERADOR.name(), Role.AJUDANTE.name());
+	}
+
+	/**
+	 * Alterar a própria imagem (avatar ou foto): as cinco roles. A rota só alcança a conta da sessão; não dá acesso a
+	 * perfil, nascimento nem outros dados cadastrais.
+	 */
+	public static <T> AuthorizationManager<T> alterarPropriaImagem() {
+		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name(), Role.SUPERVISOR.name(),
+				Role.OPERADOR.name(), Role.AJUDANTE.name());
+	}
+
+	/** Cadastrar, editar, publicar e retirar informativos do mural: Admin e Gerente (U-37). */
+	public static <T> AuthorizationManager<T> gerenciarInformativos() {
+		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name());
+	}
 }

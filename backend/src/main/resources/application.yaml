@@ -8,12 +8,22 @@ spring:
     enabled: false
     # Proteção explícita contra "clean" (apagaria todo o esquema).
     clean-disabled: true
+  servlet:
+    multipart:
+      # Imagens enviadas (foto do perfil, imagem de informativo): até 5 MB, conferidas de novo no processamento.
+      max-file-size: 5MB
+      max-request-size: 6MB
+      # Acima de 1 MB o envio é guardado em arquivo temporário até o processamento (menos memória por requisição).
+      file-size-threshold: 1MB
   datasource:
     hikari:
       # Banco fora do ar: a verificação de saúde responde em segundos (o padrão do Hikari é 30 s).
       connection-timeout: 3000
 
 server:
+  tomcat:
+    # Lê (e descarta) até 8 MB de um envio recusado, para o navegador receber o 413 em vez de conexão cortada.
+    max-swallow-size: 8MB
   # Padrão seguro: só a própria máquina. Um ambiente de implantação define o endereço explicitamente.
   address: 127.0.0.1
   servlet:
@@ -40,3 +50,7 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+polyline:
+  # Fuso da empresa: define o "hoje" do mural (aniversariantes, modal, período dos informativos). Proposta: São Paulo.
+  fuso-da-empresa: America/Sao_Paulo

@@ -79,7 +79,8 @@
 .moldura[data-larga='true'] .conteudo {
   max-width: none;
   margin-inline: 0;
-  padding-inline: clamp(1rem, 3vw, 2.5rem);
+  /* Mínimo em px: com o texto a 200 % num celular, o recuo não dobra e sobra espaço para a palavra inteira. */
+  padding-inline: clamp(min(1rem, 16px), 3vw, 2.5rem);
 }
 
 /* Atalho de teclado: aparece só ao receber o foco. */

@@ -12,7 +12,7 @@ import org.springframework.security.core.userdetails.User;
  * <p>Com troca de senha obrigatória, a sessão nasce sem roles: as regras de acesso dos módulos a recusam, e só as
  * rotas que exigem apenas autenticação (consultar a sessão, sair, trocar a senha) respondem.
  */
-public final class ContaDaSessao extends User {
+public final class ContaDaSessao extends User implements polyline.identidade.ContaAutenticada {
 
 	private final long id;
 	private final int versao;
@@ -26,6 +26,7 @@ public final class ContaDaSessao extends User {
 		this.trocaDeSenhaObrigatoria = trocaDeSenhaObrigatoria;
 	}
 
+	@Override
 	public long id() {
 		return id;
 	}

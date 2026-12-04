@@ -46,7 +46,7 @@ describe('login', () => {
 
     await preencherEEnviar('supervisor', SENHA_CORRETA)
 
-    expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mural' })).toBeInTheDocument()
     const conta = screen.getByRole('button', { name: 'Conta de supervisor' })
     await userEvent.setup().click(conta)
     expect(screen.getByRole('group', { name: 'Sua conta' })).toHaveTextContent('Função: Supervisor')
@@ -103,7 +103,7 @@ describe('login', () => {
 
     backend.estado.sessao = SUPERVISOR
     resposta.resolver(json(200, SUPERVISOR))
-    expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mural' })).toBeInTheDocument()
   })
 
   it('com a API indisponível: mensagem de indisponibilidade, sem nova tentativa automática', async () => {
@@ -133,7 +133,7 @@ describe('login', () => {
     // Nova tentativa, feita pela pessoa: usa o token renovado e entra.
     await u.type(screen.getByLabelText('Senha'), SENHA_CORRETA)
     await u.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mural' })).toBeInTheDocument()
     expect(backend.quantas('POST /api/auth/login')).toBe(2)
     // O erro da tentativa anterior não acompanha a pessoa para dentro da área autenticada.
     await waitFor(() => expect(within(regiaoDeNotificacoes()).queryAllByRole('listitem')).toHaveLength(0))
@@ -143,7 +143,7 @@ describe('login', () => {
     criarBackendFalso()
     const { roteador } = renderizar('/entrar?retorno=' + encodeURIComponent('//exemplo.com/perfis'))
     await preencherEEnviar('supervisor', SENHA_CORRETA)
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     expect(roteador.state.location.pathname).toBe('/')
   })
 })
@@ -152,7 +152,7 @@ describe('sessão', () => {
   it('é preservada ao atualizar a página: com sessão válida, abre direto a área autenticada', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     renderizar('/')
-    expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mural' })).toBeInTheDocument()
     expect(backend.quantas('POST /api/auth/login')).toBe(0)
   })
 
@@ -168,7 +168,7 @@ describe('sessão', () => {
   it('expirada no servidor: volta à tela de entrada com aviso e o cache privado é limpo', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     const { consultas } = renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     consultas.setQueryData(['privado', 'lista'], ['dado privado']) // simula dados de um módulo futuro
 
     backend.estado.sessao = null // a sessão expira no servidor
@@ -177,19 +177,20 @@ describe('sessão', () => {
     expect(await screen.findByText('Sua sessão expirou. Entre de novo para continuar.')).toBeInTheDocument()
     expect(consultas.getQueryData(CHAVE_SESSAO)).toBeNull()
     expect(consultas.getQueryData(['privado', 'lista'])).toBeUndefined()
-    expect(consultas.getQueryCache().getAll().map((q) => q.queryKey[0])).toEqual(['sessao'])
+    // Nenhum dado privado fica no cache (consultas do mural refeitas no instante da saída só guardam o 401).
+    expect(consultas.getQueryCache().getAll().filter((q) => q.state.data !== undefined).map((q) => q.queryKey[0])).toEqual(['sessao'])
   })
 
   it('falha passageira ao revalidar a sessão (ex.: ao voltar à janela) mantém a área autenticada', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
 
     backend.substituir('GET /api/auth/eu', () => problema(503, 'Serviço indisponível'))
     await simularVoltaAJanela()
     await waitFor(() => expect(backend.quantas('GET /api/auth/eu')).toBeGreaterThanOrEqual(2))
 
-    expect(screen.getByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Mural' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Servidor indisponível' })).not.toBeInTheDocument()
   })
 
@@ -205,7 +206,7 @@ describe('sessão', () => {
 
     backend.restaurar('GET /api/auth/eu')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    expect(await screen.findByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mural' })).toBeInTheDocument()
   })
 })
 
@@ -214,7 +215,7 @@ describe('logout', () => {
     const backend = criarBackendFalso()
     const { consultas, roteador } = renderizar('/entrar')
     const u = await preencherEEnviar('supervisor', SENHA_CORRETA)
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
 
     consultas.setQueryData(['privado', 'lista'], ['dado privado']) // simula dados de um módulo futuro
     await sairPeloMenu(u)
@@ -235,14 +236,14 @@ describe('logout', () => {
     const backend = criarBackendFalso()
     renderizar('/entrar')
     const u = await preencherEEnviar('supervisor', SENHA_CORRETA)
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     await sairPeloMenu(u)
     await screen.findByText('Você saiu do Polyline.')
     const antes = backend.quantas('GET /api/auth/csrf')
 
     await preencherEEnviar('supervisor', SENHA_CORRETA)
 
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     expect(backend.quantas('GET /api/auth/csrf')).toBe(antes + 1)
   })
 
@@ -250,7 +251,7 @@ describe('logout', () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     backend.substituir('POST /api/auth/logout', () => problema(503, 'Serviço indisponível'))
     renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
 
     await sairPeloMenu(userEvent.setup())
 
@@ -259,15 +260,15 @@ describe('logout', () => {
     expect(aviso).toHaveTextContent('Sua sessão continua aberta.')
     // O controle de conta fecha (o painel aberto cobriria a notificação) e o foco vai para o título.
     expect(screen.getByRole('button', { name: 'Conta de supervisor' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('heading', { name: 'Área de trabalho' })).toHaveFocus()
-    expect(screen.getByRole('heading', { name: 'Área de trabalho' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Mural' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Mural' })).toBeInTheDocument()
     expect(screen.queryByText('Você saiu do Polyline.')).not.toBeInTheDocument()
   })
 
   it('com a sessão já expirada (401), leva à tela de entrada com o aviso de expiração', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     backend.estado.sessao = null
     backend.gravarCookieCsrf('token-9')
     backend.estado.csrf = 'token-9'
@@ -280,7 +281,7 @@ describe('logout', () => {
   it('uma resposta antiga de /eu que chega depois do logout não repopula a interface', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     const { consultas } = renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     backend.gravarCookieCsrf('token-5')
     backend.estado.csrf = 'token-5'
 
@@ -302,7 +303,7 @@ describe('logout', () => {
   it('uma consulta privada que responde depois do logout não volta ao cache', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     const { consultas } = renderizar('/')
-    await screen.findByRole('heading', { name: 'Área de trabalho' })
+    await screen.findByRole('heading', { name: 'Mural' })
     document.cookie = 'XSRF-TOKEN=token-x; path=/'
 
     // Consulta privada em andamento (ex.: lista de um módulo futuro), que ignora o cancelamento.
@@ -356,14 +357,16 @@ describe('controle de conta', () => {
     const conta = await screen.findByRole('button', { name: 'Conta de supervisor' })
 
     await u.click(conta)
-    await u.tab() // foco entra no painel (botão Sair)
+    await u.tab() // foco entra no painel (link "Imagem do perfil", depois o botão Sair)
+    expect(screen.getByRole('link', { name: 'Imagem do perfil' })).toHaveFocus()
+    await u.tab()
     expect(screen.getByRole('button', { name: 'Sair' })).toHaveFocus()
     await u.keyboard('{Escape}')
     expect(conta).toHaveAttribute('aria-expanded', 'false')
     expect(conta).toHaveFocus()
 
     await u.click(conta)
-    await u.click(screen.getByRole('heading', { name: 'Área de trabalho' }))
+    await u.click(screen.getByRole('heading', { name: 'Mural' }))
     expect(conta).toHaveAttribute('aria-expanded', 'false')
   })
 })

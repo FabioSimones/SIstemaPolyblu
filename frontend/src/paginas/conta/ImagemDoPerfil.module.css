@@ -1,0 +1,71 @@
+.atual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 1.125rem;
+}
+
+/* Avatares: opções de rádio em grade; cada uma inteira é o alvo (rótulo + controle). */
+.avatares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.625rem;
+  max-width: 44rem;
+  /* Sem isto, o mínimo automático do item de grade usa as colunas que caberiam em 44rem e a página rola de lado no
+     celular (auto-fill calcula as repetições pela largura máxima). */
+  min-width: 0;
+}
+
+.opcao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.75rem min(0.75rem, 12px);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-painel-interno);
+  background: var(--cor-superficie);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease;
+}
+
+.opcao:hover {
+  border-color: var(--cor-borda-campo);
+}
+
+/* O rádio nativo fica visível (forma do estado escolhido), no canto da opção. */
+.opcao input {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.625rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--cor-texto);
+}
+
+.opcao img {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--cor-linha);
+}
+
+/* Escolhido: a seleção da identidade (laranja suave com borda de marca), além do rádio marcado. */
+.opcao:has(input:checked) {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca);
+}

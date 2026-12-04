@@ -1,4 +1,5 @@
 import { ErroApi, obterTokenCsrf, requisicao } from './cliente'
+import type { Imagem } from './conta'
 
 /** Resposta de POST /api/auth/login e GET /api/auth/eu. */
 export interface UsuarioAutenticado {
@@ -7,6 +8,8 @@ export interface UsuarioAutenticado {
   roles: string[]
   /** Senha temporária: a sessão só pode trocar a senha (a API recusa os módulos). */
   trocaDeSenhaObrigatoria: boolean
+  /** Imagem da própria conta (padrão, avatar ou foto). */
+  imagem: Imagem
 }
 
 /** Usuário da sessão atual, ou null se não houver sessão (401). Outros erros (indisponibilidade etc.) sobem. */

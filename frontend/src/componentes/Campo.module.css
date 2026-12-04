@@ -1,5 +1,7 @@
+/* minmax(0, 1fr): o campo de data e o de arquivo não alargam a coluna além da tela com o texto ampliado. */
 .campo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4375rem;
 }
 
@@ -32,7 +34,8 @@
 .entrada {
   width: 100%;
   min-height: var(--altura-controle);
-  padding: 0.5rem 0.875rem;
+  /* Recuo lateral com teto em px: com o texto a 200 % num celular, a data inteira ("03/12/2026") cabe ao lado do ícone. */
+  padding: 0.5rem min(0.875rem, 14px);
   border: 1px solid var(--cor-borda-campo);
   border-radius: var(--raio-campo);
   background: var(--cor-superficie);

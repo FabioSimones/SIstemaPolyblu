@@ -1,8 +1,12 @@
-/* Telas de cadastro: folha de dados sem cartão em volta, seções separadas por linha fina (papéis da auditoria A06). */
+/* Telas de cadastro: folha de dados sem cartão em volta, seções separadas por linha fina (papéis da auditoria A06).
+   As grades em minmax(0, 1fr) não se alargam pelo conteúdo (campo de data, select, tabela): com o texto a 200 % em
+   320 px, nada passa da tela. Contêiner: a lista de dados (.dados) empilha pela largura em em. */
 .area {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 56rem;
+  container: formulario / inline-size;
 }
 
 .cabecalho {
@@ -48,6 +52,7 @@
 
 .formulario {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.125rem;
   max-width: 26rem;
 }
@@ -55,6 +60,7 @@
 /* Grupo de campos (Dados pessoais, Acesso): sem moldura, legenda como subtítulo. */
 .grupo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.125rem;
   min-width: 0;
   margin: 0;
@@ -81,6 +87,7 @@
 
 .secao {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--cor-linha);
@@ -166,6 +173,12 @@
   .soNoCelular {
     display: inline;
   }
+
+  /* Texto ampliado: a etiqueta quebra entre palavras em vez de passar da tela (seletor mais forte que o de .etiqueta,
+     declarado abaixo). */
+  .tabela .etiqueta {
+    white-space: normal;
+  }
 }
 
 /* Situação com forma e texto, não só cor. */
@@ -224,6 +237,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Texto grande para a tela (menos de 15 em, como 200 % em 320 ou 390 px; com o texto normal não acontece): o rótulo
+   ("Data de nascimento") não cabe ao lado do valor, então cada dado fica abaixo do seu rótulo. */
+@container formulario (max-width: 15em) {
+  .dados {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .dados dt:not(:first-child) {
+    margin-top: 0.75rem;
+  }
+}
+
 /* Dado pessoal ausente (contas anteriores): texto, em tom secundário, nunca campo vazio. */
 .naoInformado,
 .dados dd.naoInformado {
@@ -262,6 +288,7 @@
 /* Seleção nativa com a aparência dos campos (Campo.module.css). */
 .selecao {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4375rem;
 }
 
@@ -304,7 +331,7 @@
   font-size: 0.9375rem;
 }
 
-/* Ação em link (mesma pílula secundária da área de trabalho). */
+/* Ação em link (pílula secundária). */
 .link {
   display: inline-flex;
   align-items: center;

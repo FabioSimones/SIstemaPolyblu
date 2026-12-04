@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useSessao } from '../sessao/Sessao'
-import { modulosVisiveis, type Modulo } from './estrutura'
+import { gruposVisiveis, modulosVisiveis, type Modulo } from './estrutura'
 import estilos from './Listas.module.css'
 
 /** Módulos que a sessão vê (Administração só para quem gerencia usuários). */
@@ -20,7 +20,7 @@ export function useModuloAtivo() {
 
 /**
  * Seleção de módulo: horizontal no cabeçalho do computador (links), vertical no painel do celular. No painel
- * (`aoEscolher`), o nível principal também traz a Área de trabalho, e os módulos com funções são botões que trocam o
+ * (`aoEscolher`), o nível principal também traz o Mural, e os módulos com funções são botões que trocam o
  * conteúdo do painel, sem navegar.
  */
 export function ListaDeModulos({ variante, aoEscolher }: { variante: 'barra' | 'painel'; aoEscolher?: (modulo: Modulo) => void }) {
@@ -32,7 +32,7 @@ export function ListaDeModulos({ variante, aoEscolher }: { variante: 'barra' | '
         {aoEscolher && (
           <li>
             <NavLink to="/" end className={estilos.modulo ?? ''}>
-              Área de trabalho
+              Mural
             </NavLink>
           </li>
         )}
@@ -78,9 +78,10 @@ export function ListaDeModulos({ variante, aoEscolher }: { variante: 'barra' | '
  */
 export function ListaDeFuncoes({ modulo, recolhido = false }: { modulo: Modulo; recolhido?: boolean }) {
   const base = useId()
+  const grupos = gruposVisiveis(modulo, useSessao().data?.roles ?? [])
   return (
     <nav aria-label={modulo.rotuloDasFuncoes} className={estilos.funcoes} data-recolhido={recolhido}>
-      {(modulo.grupos ?? []).map((grupo, i) => (
+      {grupos.map((grupo, i) => (
         <div key={grupo.rotulo} className={estilos.grupo}>
           <p id={`${base}-${i}`} className={estilos.rotuloGrupo}>
             {grupo.rotulo}

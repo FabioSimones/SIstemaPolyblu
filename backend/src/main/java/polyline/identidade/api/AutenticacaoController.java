@@ -43,7 +43,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import polyline.identidade.ImagemDePerfil;
 import polyline.identidade.Role;
+import polyline.identidade.aplicacao.ServicoDeImagemDaConta;
 import polyline.identidade.aplicacao.ServicoDeAutenticacao;
 import polyline.identidade.infra.ContaDaSessao;
 import polyline.identidade.infra.UsuariosJdbc;
@@ -68,16 +70,19 @@ class AutenticacaoController {
 
 	private final ServicoDeAutenticacao servico;
 	private final UsuariosJdbc usuarios;
+	private final ServicoDeImagemDaConta imagens;
 	private final SecurityContextRepository repositorioDeContexto;
 	private final CsrfTokenRepository repositorioCsrf;
 	private final String cookieDeSessao;
 	private final SecurityContextHolderStrategy contextos = SecurityContextHolder.getContextHolderStrategy();
 	private final ChangeSessionIdAuthenticationStrategy fixacaoDeSessao = new ChangeSessionIdAuthenticationStrategy();
 
-	AutenticacaoController(ServicoDeAutenticacao servico, UsuariosJdbc usuarios, SecurityContextRepository repositorioDeContexto,
+	AutenticacaoController(ServicoDeAutenticacao servico, UsuariosJdbc usuarios, ServicoDeImagemDaConta imagens,
+			SecurityContextRepository repositorioDeContexto,
 			CsrfTokenRepository repositorioCsrf, @Value("${server.servlet.session.cookie.name}") String cookieDeSessao) {
 		this.servico = servico;
 		this.usuarios = usuarios;
+		this.imagens = imagens;
 		this.repositorioDeContexto = repositorioDeContexto;
 		this.repositorioCsrf = repositorioCsrf;
 		this.cookieDeSessao = cookieDeSessao;
@@ -105,13 +110,14 @@ class AutenticacaoController {
 	record UsuarioAutenticado(@Schema(example = "supervisor") String usuario,
 			@Schema(example = "[\"Supervisor\"]", description = "Vazia enquanto a troca de senha for obrigatória") List<String> roles,
 			@Schema(description = "Senha temporária: só a troca de senha (POST /api/auth/senha) é permitida até ela ser trocada")
-			boolean trocaDeSenhaObrigatoria) {
+			boolean trocaDeSenhaObrigatoria,
+			@Schema(description = "Imagem da própria conta (padrão, avatar ou foto)") ImagemDePerfil imagem) {
 
-		static UsuarioAutenticado de(Authentication autenticacao) {
+		static UsuarioAutenticado de(Authentication autenticacao, ImagemDePerfil imagem) {
 			List<String> roles = autenticacao.getAuthorities().stream().map(GrantedAuthority::getAuthority)
 				.map(Role::daAutoridade).flatMap(java.util.Optional::stream).map(Role::nome).sorted().toList();
 			boolean troca = autenticacao.getPrincipal() instanceof ContaDaSessao conta && conta.trocaDeSenhaObrigatoria();
-			return new UsuarioAutenticado(autenticacao.getName(), roles, troca);
+			return new UsuarioAutenticado(autenticacao.getName(), roles, troca, imagem);
 		}
 	}
 
@@ -160,7 +166,11 @@ class AutenticacaoController {
 		// cookie+cabeçalho não é revogado no servidor; a proteção vem do SameSite=Strict e de outra origem não
 		// conseguir ler nem gravar o cookie.
 		repositorioCsrf.saveToken(repositorioCsrf.generateToken(requisicao), requisicao, resposta);
-		return UsuarioAutenticado.de(autenticacao);
+		return UsuarioAutenticado.de(autenticacao, imagemDe(autenticacao));
+	}
+
+	private ImagemDePerfil imagemDe(Authentication autenticacao) {
+		return autenticacao.getPrincipal() instanceof ContaDaSessao conta ? imagens.imagem(conta.id()) : ImagemDePerfil.PADRAO;
 	}
 
 	@GetMapping("/eu")
@@ -168,7 +178,7 @@ class AutenticacaoController {
 	@ApiResponse(responseCode = "200", description = "Usuário autenticado")
 	@ApiResponse(responseCode = "401", description = "Sem sessão válida", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
 	UsuarioAutenticado eu(Authentication autenticacao) {
-		return UsuarioAutenticado.de(autenticacao);
+		return UsuarioAutenticado.de(autenticacao, imagemDe(autenticacao));
 	}
 
 	@PostMapping(path = "/senha", consumes = MediaType.APPLICATION_JSON_VALUE)

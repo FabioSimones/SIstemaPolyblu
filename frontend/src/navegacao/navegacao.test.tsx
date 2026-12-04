@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SENHA_CORRETA, SUPERVISOR, criarBackendFalso, json } from '../testes/backendFalso'
+import { PADRAO, SENHA_CORRETA, SUPERVISOR, criarBackendFalso, json } from '../testes/backendFalso'
 import { renderizar } from '../testes/renderizar'
 
 afterEach(() => {
@@ -11,7 +11,7 @@ afterEach(() => {
 // Sem CSS no jsdom, as duas navegações estão no DOM: a do cabeçalho/menu lateral e a do painel do celular (<dialog>).
 const foraDoPainel = (lista: HTMLElement[]) => lista.find((el) => !el.closest('dialog'))!
 const barraDeModulos = () => foraDoPainel(screen.getAllByRole('navigation', { name: 'Módulos', hidden: true }))
-const menuLateral = () => within(screen.getByRole('complementary'))
+const menuLateral = () => within(screen.getByRole('navigation', { name: /^Funções d/ }).closest('aside')!)
 const painel = () => document.querySelector('dialog')!
 const titulo = (nome: string) => screen.findByRole('heading', { level: 1, name: nome })
 
@@ -89,14 +89,16 @@ describe('navegação por módulos', () => {
     expect(lista).toHaveAttribute('data-recolhido', 'false')
   })
 
-  it('a área de trabalho continua sendo a entrada, sem menu lateral, e leva à Laminação', async () => {
+  it('o mural é a entrada, sem menu lateral nem módulos em cartão; a barra leva à Laminação', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     const { roteador } = renderizar('/')
-    await titulo('Área de trabalho')
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(await titulo('Mural')).toHaveFocus()
+    expect(document.title).toBe('Mural — Polyline')
+    expect(screen.queryByRole('navigation', { name: /^Funções d/ })).not.toBeInTheDocument()
     expect(within(barraDeModulos()).getByRole('link', { name: 'Laminação' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Polyline, mural' })).toHaveAttribute('href', '/')
 
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Abrir Laminação' }))
+    await userEvent.setup().click(within(barraDeModulos()).getByRole('link', { name: 'Laminação' }))
 
     await titulo('Ordens de produção')
     expect(roteador.state.location.pathname).toBe('/laminacao/ordens-de-producao')
@@ -178,21 +180,21 @@ describe('painel do celular', () => {
 })
 
 describe('painel em dois níveis', () => {
-  const OPERADOR = { usuario: 'operador', roles: ['Operador'], trocaDeSenhaObrigatoria: false }
+  const OPERADOR = { usuario: 'operador', roles: ['Operador'], trocaDeSenhaObrigatoria: false, imagem: PADRAO }
   const abrirPainel = async (u: ReturnType<typeof userEvent.setup>) => {
     await u.click(screen.getByRole('button', { name: 'Abrir menu' }))
     return within(painel())
   }
 
-  it('na área de trabalho, abre no nível principal: só módulos, sem funções', async () => {
+  it('no mural, abre no nível principal: só módulos, sem funções', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     renderizar('/')
-    await titulo('Área de trabalho')
+    await titulo('Mural')
     const dentro = await abrirPainel(userEvent.setup())
 
     expect(painel()).toHaveAccessibleName('Menu Módulos')
     const modulos = within(dentro.getByRole('navigation', { name: 'Módulos' }))
-    expect(modulos.getByRole('link', { name: 'Área de trabalho' })).toHaveAttribute('aria-current', 'page')
+    expect(modulos.getByRole('link', { name: 'Mural' })).toHaveAttribute('aria-current', 'page')
     expect(modulos.getByRole('button', { name: 'Laminação, ver funções' })).not.toHaveAttribute('aria-current')
     expect(modulos.getByRole('button', { name: 'Administração, ver funções' })).toBeInTheDocument()
     for (const nome of ['Extrusão', 'Refilação', 'Estoque', 'Manutenção']) {
@@ -207,7 +209,7 @@ describe('painel em dois níveis', () => {
   it('entrar num módulo troca o nível sem navegar, com foco no título; voltar devolve o foco ao botão', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     const { roteador } = renderizar('/')
-    await titulo('Área de trabalho')
+    await titulo('Mural')
     const u = userEvent.setup()
     const dentro = await abrirPainel(u)
 
@@ -296,7 +298,7 @@ describe('painel em dois níveis', () => {
     criarBackendFalso({ sessao: OPERADOR })
     renderizar('/administracao/usuarios')
     await titulo('Acesso negado')
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: /^Funções d/ })).not.toBeInTheDocument()
     const dentro = await abrirPainel(userEvent.setup())
 
     expect(painel()).toHaveAccessibleName('Menu Módulos')

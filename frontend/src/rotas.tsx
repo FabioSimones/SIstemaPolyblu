@@ -1,11 +1,15 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { PERFIS_DOS_INFORMATIVOS } from './api/informativos'
 import { FUNCOES_LAMINACAO } from './navegacao/estrutura'
+import { PaginaImagemDoPerfil } from './paginas/conta/PaginaImagemDoPerfil'
+import { PaginaInformativo, PaginaNovoInformativo } from './paginas/informativos/PaginaInformativo'
+import { PaginaInformativos } from './paginas/informativos/PaginaInformativos'
+import { PaginaMural } from './paginas/mural/PaginaMural'
 import { PaginaEntrar } from './paginas/PaginaEntrar'
 import { PaginaFuncao } from './paginas/PaginaFuncao'
-import { PaginaInicio } from './paginas/PaginaInicio'
 import { PaginaNaoEncontrada } from './paginas/PaginaNaoEncontrada'
 import { RotaProtegida } from './paginas/RotaProtegida'
-import { SoParaGestores } from './paginas/usuarios/comum'
+import { SoPara, SoParaGestores } from './paginas/usuarios/comum'
 import { PaginaNovoUsuario } from './paginas/usuarios/PaginaNovoUsuario'
 import { PaginaUsuario } from './paginas/usuarios/PaginaUsuario'
 import { PaginaUsuarios } from './paginas/usuarios/PaginaUsuarios'
@@ -17,7 +21,10 @@ export const rotas: RouteObject[] = [
     path: '/',
     element: <RotaProtegida />,
     children: [
-      { index: true, element: <PaginaInicio /> },
+      // Mural: página inicial de todos os perfis.
+      { index: true, element: <PaginaMural /> },
+      // Imagem da própria conta: qualquer perfil.
+      { path: 'conta/imagem', element: <PaginaImagemDoPerfil /> },
       {
         path: 'laminacao',
         children: [
@@ -35,6 +42,16 @@ export const rotas: RouteObject[] = [
           { path: 'usuarios', element: <PaginaUsuarios /> },
           { path: 'usuarios/novo', element: <PaginaNovoUsuario /> },
           { path: 'usuarios/:id', element: <PaginaUsuario /> },
+          {
+            // Informativos do mural: só Admin e Gerente.
+            path: 'informativos',
+            element: <SoPara perfis={PERFIS_DOS_INFORMATIVOS} explicacao="Os informativos do mural são só para Admin e Gerente." />,
+            children: [
+              { index: true, element: <PaginaInformativos /> },
+              { path: 'novo', element: <PaginaNovoInformativo /> },
+              { path: ':id', element: <PaginaInformativo /> },
+            ],
+          },
         ],
       },
     ],

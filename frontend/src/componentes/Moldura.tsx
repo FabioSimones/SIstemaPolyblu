@@ -6,7 +6,7 @@ import estilos from './Moldura.module.css'
 type Props = {
   /** Antes da marca (botão de menu do celular). */
   inicio?: ReactNode
-  /** Navegação entre módulos. Com ela, a moldura ocupa a largura toda e a marca leva à área de trabalho. */
+  /** Navegação entre módulos. Com ela, a moldura ocupa a largura toda e a marca leva ao mural. */
   navegacao?: ReactNode
   /** À direita (controle de conta). */
   direita?: ReactNode
@@ -38,7 +38,7 @@ export function Moldura({ inicio, navegacao, direita, lateral, children }: Props
         <div className={estilos.faixa}>
           {inicio}
           {larga ? (
-            <Link to="/" className={estilos.linkMarca} aria-label="Polyline, área de trabalho">
+            <Link to="/" className={estilos.linkMarca} aria-label="Polyline, mural">
               <Marca />
             </Link>
           ) : (

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { senhaDasContasDeTeste } from './credenciais'
+import { METODOS, abrirComTextoAmpliado, foraDaTela, textoNormal } from './texto-ampliado'
 
 // Administração de usuários com o backend REAL (ambiente efêmero). As contas fictícias admin/gerente/supervisor/operador/
 // ajudante são compartilhadas com as outras specs e nunca são alteradas aqui: cada teste cadastra as próprias contas,
@@ -14,6 +15,9 @@ test.beforeEach(() => {
 const senhaAleatoria = () => 'E2e-' + randomBytes(12).toString('base64url')
 const nomeNovo = (prefixo: string) => `${prefixo}-${randomBytes(4).toString('hex')}`
 const titulo = (pagina: Page, nome: string) => pagina.getByRole('heading', { level: 1, name: nome })
+// Nascimento fictício a 15 dias de hoje: o aniversário nunca é hoje, e a modal do mural não aparece nos outros fluxos.
+const daquiA15Dias = new Date(Date.now() + 15 * 864e5)
+const NASCIMENTO = `1990-${String(daquiA15Dias.getMonth() + 1).padStart(2, '0')}-${String(Math.min(daquiA15Dias.getDate(), 28)).padStart(2, '0')}`
 
 async function entrar(pagina: Page, usuario: string, senha: string, caminho = '/') {
   await pagina.goto(caminho)
@@ -34,7 +38,7 @@ async function cadastrar(pagina: Page, usuario: string, perfil: string) {
   await pagina.goto('/administracao/usuarios/novo')
   await expect(titulo(pagina, 'Cadastrar usuário')).toBeVisible()
   await pagina.getByLabel('Nome completo').fill('Pessoa Fictícia ' + usuario)
-  await pagina.getByLabel('Data de nascimento').fill('1990-05-03')
+  await pagina.getByLabel('Data de nascimento').fill(NASCIMENTO)
   await pagina.getByLabel('Nome de usuário').fill(usuario)
   await pagina.getByLabel('Perfil').selectOption(perfil)
   await pagina.getByLabel('Senha temporária').fill(temporaria)
@@ -53,7 +57,7 @@ async function trocarSenhaTemporaria(pagina: Page, usuario: string, temporaria: 
   await pagina.getByLabel('Nova senha', { exact: true }).fill(definitiva)
   await pagina.getByLabel('Confirme a nova senha').fill(definitiva)
   await pagina.getByRole('button', { name: 'Trocar senha' }).click()
-  await expect(titulo(pagina, 'Área de trabalho')).toBeVisible()
+  await expect(titulo(pagina, 'Mural')).toBeVisible()
   return definitiva
 }
 
@@ -67,7 +71,7 @@ test.describe('desktop', () => {
 
   test('cadastro com senha temporária e troca obrigatória no primeiro acesso, registrada no histórico', async ({ page }) => {
     await entrar(page, 'admin', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     const usuario = nomeNovo('e2e-op')
     const temporaria = await cadastrar(page, usuario, 'Operador')
     await expect(page.getByText('Temporária: troca pendente no próximo acesso')).toBeVisible()
@@ -82,7 +86,7 @@ test.describe('desktop', () => {
     await sair(page)
 
     await entrar(page, 'admin', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await page.goto('/administracao/usuarios')
     await page.getByRole('link', { name: usuario }).click()
     const historico = page.getByRole('region', { name: 'Histórico' })
@@ -93,7 +97,7 @@ test.describe('desktop', () => {
 
   test('usuário conectado inativado por outro gestor perde a sessão; reativação não a devolve', async ({ page, browser }) => {
     await entrar(page, 'admin', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     const usuario = nomeNovo('e2e-sup')
     const temporaria = await cadastrar(page, usuario, 'Supervisor')
 
@@ -124,13 +128,13 @@ test.describe('desktop', () => {
     await page.getByRole('dialog', { name: `Reativar ${usuario}?` }).getByRole('button', { name: 'Reativar' }).click()
     await expect(page.getByText(`Usuário ${usuario} reativado.`)).toBeVisible()
     await entrar(outra, usuario, definitiva)
-    await expect(titulo(outra, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(outra, 'Mural')).toBeVisible()
     await outra.context().close()
   })
 
   test('Gerente só atribui Supervisor, Operador e Ajudante; Operador não vê nem acessa a Administração', async ({ page }) => {
     await entrar(page, 'gerente', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await page.goto('/administracao/usuarios/novo')
     await expect(page.getByLabel('Perfil').getByRole('option')).toHaveText(['Escolha o perfil', 'Supervisor', 'Operador', 'Ajudante de operador'])
     await page.goto('/administracao/usuarios')
@@ -139,7 +143,7 @@ test.describe('desktop', () => {
     await sair(page)
 
     await entrar(page, 'operador', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: 'Administração' })).toHaveCount(0)
     await page.goto('/administracao/usuarios')
     await expect(titulo(page, 'Acesso negado')).toBeVisible()
@@ -154,11 +158,11 @@ test.describe('desktop: Ajudante de operador e dados pessoais', () => {
 
   test('Supervisor cadastra Ajudante; ele consulta a Laminação como o Operador e é promovido a Operador', async ({ page, browser }) => {
     await entrar(page, 'supervisor', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     const usuario = nomeNovo('e2e-aj')
     const temporaria = await cadastrar(page, usuario, 'Ajudante de operador')
     await expect(page.getByText('Pessoa Fictícia ' + usuario).first()).toBeVisible()
-    await expect(page.getByText('03/05/1990')).toBeVisible()
+    await expect(page.getByText(NASCIMENTO.split('-').reverse().join('/'))).toBeVisible()
 
     // O Ajudante troca a senha, vê a Laminação, consulta perfis pela API e não vê a Administração.
     const ajudante = await novaPagina(browser, page)
@@ -198,7 +202,7 @@ test.describe('desktop: Ajudante de operador e dados pessoais', () => {
 
   test('cadastro recusa dados inválidos no campo e conta sem dados pessoais mostra "Não informado"', async ({ page }) => {
     await entrar(page, 'admin', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await page.goto('/administracao/usuarios/novo')
     await page.getByRole('button', { name: 'Cadastrar usuário' }).click()
     await expect(page.getByLabel('Nome completo')).toBeFocused()
@@ -212,7 +216,7 @@ test.describe('desktop: Ajudante de operador e dados pessoais', () => {
     await expect(page.getByText('Data de nascimento incompleta: informe dia, mês e ano.')).toBeVisible()
     await expect(page.getByLabel('Data de nascimento')).toBeFocused()
 
-    await page.getByLabel('Data de nascimento').fill('1990-05-03')
+    await page.getByLabel('Data de nascimento').fill(NASCIMENTO)
     await page.getByLabel('Telefone (opcional)').fill('1234')
     await page.getByLabel('Nome de usuário').fill(nomeNovo('e2e-inv'))
     await page.getByLabel('Perfil').selectOption('Operador')
@@ -235,7 +239,7 @@ test.describe('celular', () => {
 
   test('Administração → Usuários pelo painel do menu, lista sem rolagem lateral e confirmação legível', async ({ page }) => {
     await entrar(page, 'supervisor', SENHA!)
-    await expect(titulo(page, 'Área de trabalho')).toBeVisible()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     const usuario = nomeNovo('e2e-cel')
     await cadastrar(page, usuario, 'Operador')
 
@@ -254,5 +258,31 @@ test.describe('celular', () => {
     await page.keyboard.press('Escape')
     await expect(dialogo).toBeHidden()
     await expect(page.getByRole('button', { name: 'Inativar' })).toBeFocused()
+  })
+
+  test('texto ampliado a 200 % em 320 px: lista, cadastro e detalhe de usuário sem nada fora da tela', async ({ page }) => {
+    // A lista tem a etiqueta "Troca de senha pendente" (conta recém-cadastrada); o detalhe, a lista de dados.
+    await page.setViewportSize({ width: 320, height: 640 })
+    await entrar(page, 'supervisor', SENHA!)
+    await expect(titulo(page, 'Mural')).toBeVisible()
+    const usuario = nomeNovo('e2e-amp')
+    await cadastrar(page, usuario, 'Operador')
+    const detalhe = new URL(page.url()).pathname
+    const cdp = await page.context().newCDPSession(page)
+    const paginas: [string, (p: Page) => Locator][] = [
+      ['/administracao/usuarios', (p) => p.getByRole('link', { name: usuario, exact: true })],
+      ['/administracao/usuarios/novo', (p) => p.getByLabel('Senha temporária')],
+      [detalhe, (p) => p.getByLabel('Novo perfil')],
+    ]
+    try {
+      for (const metodo of METODOS) {
+        for (const [caminho, pronto] of paginas) {
+          await abrirComTextoAmpliado(page, cdp, metodo, caminho, pronto)
+          expect(await foraDaTela(page), `${metodo}: ${caminho}`).toEqual([])
+        }
+      }
+    } finally {
+      await textoNormal(cdp)
+    }
   })
 })

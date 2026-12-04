@@ -1,0 +1,32 @@
+/* Retrato da conta: círculo de tamanho variável (--tamanho, em rem). */
+.retrato {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--tamanho);
+  height: var(--tamanho);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cor-superficie-suave);
+  box-shadow: 0 0 0 1px var(--cor-linha);
+}
+
+.retrato img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Padrão: inicial em círculo grafite com o traço laranja embaixo (o mesmo do controle de conta). */
+.padrao {
+  background: var(--cor-texto);
+  color: #ffffff;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: calc(var(--tamanho) * 0.4375);
+  line-height: 1;
+  box-shadow:
+    inset 0 0 0 2px var(--cor-texto),
+    inset 0 calc(var(--tamanho) * -0.09) 0 var(--cor-marca);
+}

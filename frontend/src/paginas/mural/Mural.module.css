@@ -1,0 +1,279 @@
+/* Mural: informativos e aniversariantes. Recuos internos limitados em px: com o texto ampliado a 200 % num celular
+   estreito, o conteúdo fica com a largura e nada passa da tela (02-DIRECAO-VISUAL.md, 16.5). */
+.mural {
+  display: grid;
+  gap: 1.25rem;
+  container: mural / inline-size;
+}
+
+.colunas {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    gap: 2.5rem;
+  }
+}
+
+.informativos,
+.aniversariantes {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.vazio {
+  margin: 0;
+  padding: min(1rem, 16px) min(1.5rem, 24px);
+  border: 1.5px dashed var(--cor-borda-campo);
+  border-radius: var(--raio-painel-interno);
+  color: var(--cor-texto-secundario);
+}
+
+.falha {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.falha p {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+}
+
+/* ---- Informativos ------------------------------------------------------------------------------------------- */
+
+.carrossel {
+  display: grid;
+  gap: 1rem;
+  padding: min(1.25rem, 20px) min(1.5rem, 24px) min(1.5rem, 24px);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-painel-interno);
+  background: var(--cor-superficie);
+}
+
+/* Controles acima do conteúdo: ficam no mesmo lugar qualquer que seja o tamanho do informativo. */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seta {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease;
+}
+
+.seta:hover {
+  background: var(--cor-superficie-suave);
+  border-color: var(--cor-texto);
+}
+
+.contador {
+  /* Largura estável entre "1 de 2" e "10 de 12", mas cabendo nos 320 px com o texto a 200 %. */
+  min-width: 3.5em;
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.slide {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.tituloInformativo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-wrap: balance;
+  /* Sem hífen automático: palavras comuns ficam inteiras (com o texto a 200 % em 320 px, o espaço vem dos recuos em
+     px, abaixo e em Moldura.module.css). Só uma palavra que sozinha não cabe na linha (URL, código) quebra, pela
+     regra global overflow-wrap: anywhere, sem rolagem lateral. */
+}
+
+/* Texto grande para a tela (menos de 15 em, como 200 % em 320 ou 390 px; com o texto normal não acontece): recuo
+   lateral menor no cartão, para que uma palavra como "programada" caiba inteira no título. */
+@container mural (max-width: 15em) {
+  .carrossel {
+    padding-inline: 12px;
+  }
+}
+
+.imagem {
+  display: block;
+  justify-self: start;
+  max-width: 100%;
+  height: auto;
+  max-height: 22rem;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--cor-superficie-suave);
+}
+
+/* Texto simples: as quebras de linha digitadas são mantidas. */
+.texto {
+  max-width: 68ch;
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* ---- Aniversariantes ---------------------------------------------------------------------------------------- */
+
+.aniversariantes {
+  padding: min(1.25rem, 20px);
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-painel-interno);
+  background: var(--cor-superficie);
+}
+
+.lista {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pessoa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.5rem min(0.625rem, 10px);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.pessoa > :first-child {
+  grid-row: span 2;
+}
+
+.nome {
+  font-weight: 600;
+}
+
+.data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--cor-texto-secundario);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Aniversário hoje: a seleção da identidade (laranja suave com borda de marca) e a etiqueta "Hoje" em texto. */
+.pessoa[data-hoje='true'] {
+  background: var(--cor-marca-suave);
+  border-color: var(--cor-marca);
+}
+
+.hoje {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-texto);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ---- Modal de aniversário ----------------------------------------------------------------------------------- */
+
+.modal {
+  width: min(26rem, calc(100vw - 16px));
+  padding: min(1.5rem, 24px);
+  border: 0;
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 16px 48px -12px rgba(20, 20, 20, 0.35);
+  overscroll-behavior: contain;
+}
+
+.modal::backdrop {
+  background: rgba(20, 20, 20, 0.4);
+}
+
+/* Aberta pelo ponteiro: entrada curta. Aberta sozinha ou pelo teclado: imediata. */
+.modal[open][data-animar='true'] {
+  animation: entrada var(--dur-abrir) var(--ease-out);
+}
+
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+.tituloModal {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.listaModal {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listaModal li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.fecharModal {
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open][data-animar='true'] {
+    animation-name: aparecer;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

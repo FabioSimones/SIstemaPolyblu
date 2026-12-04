@@ -1,4 +1,4 @@
-import { ErroApi, requisicao } from './cliente'
+import { exigir, requisicao } from './cliente'
 
 /**
  * Conta na lista da administração (GET /api/usuarios). Senhas nunca vêm na resposta; nascimento e contatos também não
@@ -60,14 +60,6 @@ export interface EventoDoUsuario {
 
 /** Perfis que entram na administração (a mesma regra da API; a decisão final é sempre do servidor). */
 export const PERFIS_GESTORES = ['Admin', 'Gerente', 'Supervisor']
-
-export const podeGerenciarUsuarios = (roles: string[]) => roles.some((r) => PERFIS_GESTORES.includes(r))
-
-async function exigir<T>(promessa: Promise<T | undefined>): Promise<T> {
-  const valor = await promessa
-  if (valor === undefined) throw new ErroApi('inesperado', null, 'Resposta vazia do servidor.')
-  return valor
-}
 
 export const listarUsuarios = (signal?: AbortSignal) => exigir(requisicao<Usuario[]>('/api/usuarios', { signal }))
 

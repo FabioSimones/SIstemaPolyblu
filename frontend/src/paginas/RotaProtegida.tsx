@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { ErroApi, MENSAGENS } from '../api/cliente'
 import { Botao } from '../componentes/Botao'
@@ -21,7 +21,7 @@ export function RotaProtegida() {
   // não derruba a área autenticada.
   const indisponivel = sessao.isError && !sessao.data
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (indisponivel) refTitulo.current?.focus()
   }, [indisponivel])
 

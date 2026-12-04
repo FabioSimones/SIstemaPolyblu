@@ -4,7 +4,7 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 
 ## Estágio atual
 
-**Disponível hoje: o backend (fundação, autenticação e gestão de usuários) e o frontend de autenticação e de administração de usuários.**
+**Disponível hoje: o backend (fundação, autenticação, gestão de usuários, imagem do perfil, mural e informativos) e o frontend correspondente.**
 - A API inicia e aplica as migrations no PostgreSQL.
 - Expõe a verificação de saúde e a autenticação por sessão com proteção CSRF (`/api/auth`).
 - As roles Admin, Gerente, Supervisor, Operador e Ajudante de operador existem. A API de perfis de PVC (`/api/perfis`) usa as roles (o Ajudante consulta como o Operador, sem escrita); suas telas ainda não existem.
@@ -15,13 +15,17 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
   - troca de perfil, inativação e reativação com confirmação, sem exclusão;
   - histórico das ações;
   - conta inativada ou alterada perde as sessões abertas na requisição seguinte.
+- Imagem do perfil (desde 2026-12-03): cada usuário escolhe um dos 8 avatares do projeto ou envia uma foto (JPEG ou PNG, até 5 MB), pelo menu da própria conta; a foto é conferida pelo conteúdo, recortada, reduzida a 256 × 256 e regravada sem metadados. Mudar a imagem não encerra sessões nem dá acesso a outros dados.
+- Mural (página inicial de todos os perfis, depois da entrada e da troca obrigatória de senha):
+  - aniversariantes do mês (nome completo, imagem e dia/mês, sem ano nem contatos), em ordem de dia e nome, com destaque para os de hoje;
+  - janela "Aniversariantes de hoje" uma vez por dia para cada usuário (frequência **proposta**, não aprovada), reaberta pelo próprio mural;
+  - informativos publicados por Admin e Gerente (título, texto, imagem opcional, período e ordem), em carrossel sem avanço automático.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
-- O frontend (React) tem tela de entrada, verificação da sessão, área de trabalho, controle de conta e saída, com erros gerais e resultados em notificações. É integrado à API real.
+- O frontend (React) tem tela de entrada, verificação da sessão, mural, imagem do perfil, controle de conta e saída, com erros gerais e resultados em notificações. É integrado à API real.
 - Navegação por módulos: no computador, módulos no cabeçalho (os indisponíveis como "Em breve") e menu lateral só com as funções do módulo aberto. No celular e no tablet, painel em dois níveis: primeiro os módulos e, ao escolher um, as funções dele, com "Voltar aos módulos". As páginas das funções da Laminação só informam que ainda não estão disponíveis.
 
 **Planejado, ainda não existe:**
 - as funções da Laminação (ordens de produção, conferência, cadastros de perfis, cores da base e lâminas) e os demais módulos;
-- o mural (destino depois da entrada, com aniversariantes e informativos), já especificado;
 - cadastro público, recuperação de senha sem gestor e 2FA;
 - composição das telas de trabalho (listas, detalhes, densidade) e tipografia definitiva, ainda em avaliação;
 - integração contínua (CI);
@@ -39,13 +43,13 @@ O trabalho segue por funcionalidade: backend → testes automatizados → demons
 | TJ07a: perfis e lados na API | Implementada, aguarda commit |
 | Gestão de usuários (API e telas), priorizada antes da TJ07b | Implementada, aguarda commit |
 | TJU2 (Ajudante de operador) e TJU3 (dados pessoais) | Implementadas, aguardam commit |
-| TJM1 (mural) e TJM2 (informativos) | Especificadas, não iniciadas |
+| Imagem do perfil, TJM1 (mural e aniversariantes) e TJM2 (informativos) | Implementadas, aguardam commit |
 | TJ07b (telas de perfis) e TJ08 (paridade e ponta a ponta) | Não iniciadas |
 
 ## Telas
 
 Capturas reais da versão atual, feitas no Edge com zoom de 100%, backend real e contas fictícias. Existem a autenticação,
-a área de trabalho, a navegação por módulos e a administração de usuários; as funções da Laminação e os demais módulos
+o mural, a imagem do perfil, a navegação por módulos e a administração de usuários e de informativos; as funções da Laminação e os demais módulos
 são planejados. Todas as
 capturas, inclusive as de erro e do menu recolhido, estão na [galeria de telas](docs/design/GALERIA.md).
 
@@ -55,8 +59,13 @@ capturas, inclusive as de erro e do menu recolhido, estão na [galeria de telas]
 
 | Entrada | Erro de entrada | Menu no celular (módulos) |
 |---|---|---|
-| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu no celular no nível principal: Área de trabalho e os módulos, com Laminação e Administração levando às funções](docs/imagens/menu-principal-mobile.png) |
-| Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, o painel mostra primeiro os módulos; escolher um módulo mostra as funções dele. |
+| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu no celular no nível principal: o item inicial (então "Área de trabalho", hoje "Mural") e os módulos, com Laminação e Administração levando às funções](docs/imagens/menu-principal-mobile.png) |
+| Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, o painel mostra primeiro os módulos; escolher um módulo mostra as funções dele. Captura anterior ao mural: o primeiro item hoje se chama "Mural". |
+
+| Mural no celular | Aniversariantes de hoje | Imagem do perfil |
+|---|---|---|
+| ![Mural no celular com o carrossel de informativos e a lista de aniversariantes de dezembro, três deles destacados como Hoje](docs/imagens/mural/mural-celular-pagina-inteira.png) | ![Janela "Aniversariantes de hoje" com três pessoas fictícias, cada uma com foto, avatar ou inicial, e o botão Fechar](docs/imagens/mural/modal-aniversario-varias-pessoas-desktop.png) | ![Página Imagem do perfil com a imagem atual, a grade de oito avatares e o envio de foto](docs/imagens/mural/imagem-do-perfil-escolha-de-avatar-desktop.png) |
+| Página inicial de todos os perfis: informativos vigentes e aniversariantes do mês (dados fictícios). | Abre uma vez por dia para cada usuário; o botão do mural a reabre. | Avatar ou foto, pelo menu da própria conta. |
 
 | Administração → Usuários | Inativar, com confirmação | Primeiro acesso |
 |---|---|---|

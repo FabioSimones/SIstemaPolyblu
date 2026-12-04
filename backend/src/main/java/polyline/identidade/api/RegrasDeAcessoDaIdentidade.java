@@ -34,4 +34,17 @@ class RegrasDeAcessoDaIdentidade {
 			.requestMatchers(HttpMethod.PUT, "/api/usuarios/*", "/api/usuarios/*/perfil", "/api/usuarios/*/situacao",
 					"/api/usuarios/*/senha-temporaria", "/api/usuarios/*/dados-pessoais").access(Politicas.gerenciarUsuarios());
 	}
+
+	/**
+	 * Imagem da própria conta (as rotas não recebem id: só a conta da sessão é alterada) e fotos servidas pela chave
+	 * aleatória (só de contas ativas, decidido no serviço).
+	 */
+	@Bean
+	RegrasDeAcesso regrasDaImagemDaConta() {
+		return regras -> regras
+			.requestMatchers(HttpMethod.PUT, "/api/conta/imagem/avatar").access(Politicas.alterarPropriaImagem())
+			.requestMatchers(HttpMethod.POST, "/api/conta/imagem/foto").access(Politicas.alterarPropriaImagem())
+			.requestMatchers(HttpMethod.DELETE, "/api/conta/imagem").access(Politicas.alterarPropriaImagem())
+			.requestMatchers(HttpMethod.GET, "/api/fotos/*").access(Politicas.acessarMural());
+	}
 }

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import type { UsuarioAutenticado } from '../api/autenticacao'
 import { ErroApi, MENSAGENS } from '../api/cliente'
 import { Botao } from '../componentes/Botao'
@@ -13,10 +14,11 @@ type Erros = { senhaAtual?: string | undefined; novaSenha?: string | undefined; 
 
 /**
  * Primeiro acesso com senha temporária: a única tela disponível até a troca (sem módulos nem navegação; a API também
- * recusa os módulos). Depois da troca, a sessão atualizada abre a área autenticada no mesmo endereço.
+ * recusa os módulos). Depois da troca, a sessão atualizada abre a área autenticada no mural (`/`).
  */
 export function PaginaTrocaDeSenha({ usuario }: { usuario: UsuarioAutenticado }) {
   const trocar = useTrocarSenha()
+  const navegar = useNavigate()
   const sair = useSair()
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
@@ -27,7 +29,7 @@ export function PaginaTrocaDeSenha({ usuario }: { usuario: UsuarioAutenticado })
   const refNovaSenha = useRef<HTMLInputElement>(null)
   const refConfirmacao = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = 'Troque sua senha — Polyline'
     refTitulo.current?.focus()
   }, [])
@@ -51,7 +53,10 @@ export function PaginaTrocaDeSenha({ usuario }: { usuario: UsuarioAutenticado })
     trocar.mutate(
       { senhaAtual, novaSenha },
       {
-        onSuccess: () => notificar('sessao', { tipo: 'sucesso', titulo: 'Senha trocada.', descricao: 'Use a nova senha nos próximos acessos.' }),
+        onSuccess: () => {
+          notificar('sessao', { tipo: 'sucesso', titulo: 'Senha trocada.', descricao: 'Use a nova senha nos próximos acessos.' })
+          navegar('/') // o mural é a página inicial; ele dá o foco ao próprio título
+        },
         onError: (erro) => {
           const falha = erro instanceof ErroApi ? erro : new ErroApi('inesperado', null, MENSAGENS.inesperado)
           const doCampo: Erros = { senhaAtual: falha.doCampo('senhaAtual'), novaSenha: falha.doCampo('novaSenha') }
@@ -72,7 +77,7 @@ export function PaginaTrocaDeSenha({ usuario }: { usuario: UsuarioAutenticado })
   }
 
   return (
-    <Moldura direita={<MenuDaConta usuario={usuario.usuario} roles={usuario.roles} saindo={sair.isPending} aoSair={() => sair.mutate()} />}>
+    <Moldura direita={<MenuDaConta usuario={usuario.usuario} roles={usuario.roles} imagem={usuario.imagem} saindo={sair.isPending} aoSair={() => sair.mutate()} />}>
       <div className={estilos.area}>
         <h1 ref={refTitulo} tabIndex={-1} className={estilos.titulo}>
           Troque sua senha

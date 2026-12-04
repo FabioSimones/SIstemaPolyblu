@@ -27,7 +27,43 @@ desktop refeitos em 2026-12-01, com a Administração; painel do celular refeito
 | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](../imagens/login-erro-desktop.png) | ![Notificação de erro no topo da tela do celular, acima dos campos](../imagens/login-erro-mobile.png) |
 | Credenciais recusadas: a notificação aparece no canto superior direito com a mensagem genérica e o aviso de bloqueio, e o foco volta para a senha. | No celular, a notificação ocupa a largura no topo. Esta mensagem longa cobre a faixa da marca e o começo do título, mas não os campos (limitação conhecida). |
 
-## Área de trabalho
+## Mural, aniversariantes e imagem do perfil (2026-12-03)
+
+Contas e dados fictícios no ambiente efêmero: nomes completos inventados ("Helena Duarte Campos", "Carlos Eduardo
+Mendes", "Juliana Prado Siqueira", "Rafael Antunes Moreira", "Marcos Vinícius Teles", "Débora Antunes Ribeiro"). A foto de
+perfil é uma paisagem abstrata e a ilustração do informativo são réguas estilizadas, ambas desenhadas por código para
+estas capturas (sem pessoa, marca ou material de terceiros). Os avatares são os do projeto
+(`frontend/src/assets/avatares/ORIGEM.md`). Evidências completas: `docs/imagens/INDICE-DE-EVIDENCIAS.md`.
+
+| Desktop | Celular |
+|---|---|
+| ![Mural no desktop: carrossel de informativos à esquerda com "Parada programada da linha 2" e, à direita, os aniversariantes de dezembro, três destacados como Hoje](../imagens/mural/mural-desktop.png) | ![Mural no celular: carrossel de informativos acima e aniversariantes abaixo](../imagens/mural/mural-celular-pagina-inteira.png) |
+| Página inicial de todos os perfis. Informativos vigentes em carrossel (botões anterior/próximo e contador, sem avanço automático) e aniversariantes do mês em ordem de dia e nome, com "Hoje" em destaque; só dia e mês. | No celular, os informativos vêm primeiro e os aniversariantes abaixo, sem rolagem lateral. |
+| ![Janela Aniversariantes de hoje com uma pessoa, Rafael Antunes Moreira, com foto](../imagens/mural/modal-aniversario-uma-pessoa-desktop.png) | ![Janela Aniversariantes de hoje no celular com três pessoas](../imagens/mural/modal-aniversario-varias-pessoas-celular.png) |
+| Janela de hoje com uma pessoa. Abre uma vez por dia para cada usuário (**proposta**, não aprovada), com o foco no título e a lista no topo; Tab leva a "Fechar"; Esc fecha. | Com várias pessoas, reaberta pelo botão "Ver aniversariantes de hoje"; ao fechar, o foco volta ao botão. |
+| ![Página Imagem do perfil com a grade de oito avatares e Forro em réguas escolhido](../imagens/mural/imagem-do-perfil-escolha-de-avatar-desktop.png) | ![Imagem do perfil no celular com o avatar Rolos de laminação e a grade em duas colunas](../imagens/mural/imagem-do-perfil-celular.png) |
+| Imagem do perfil, pelo menu da conta: avatar (rádios em grade) ou foto. Mudar a imagem não altera perfil nem dados e não encerra sessões. | No celular, a grade fica em duas colunas, sem rolagem lateral. |
+| ![Imagem do perfil com a foto enviada e o botão Remover imagem](../imagens/mural/imagem-do-perfil-foto-enviada-desktop.png) | ![Mural a 320 px com o texto a 200 %](../imagens/mural/mural-texto-ampliado-320.png) |
+| Foto enviada: recortada ao centro e mostrada no controle de conta e no mural. | Texto a 200 % em 320 px: sem rolagem lateral e com "programada" inteira no título do informativo (recuos com teto em px). |
+
+## Texto ampliado a 200 % em 320 px (revisão do assistente, 2026-12-03)
+
+Edge a 320 px com a fonte do navegador em 32 px, página inteira (as mais altas foram cortadas em 4000 px). Dados
+fictícios. Revisão do assistente, sem aprovação humana; medidas e limitações em `02-DIRECAO-VISUAL.md`, 17.4.
+
+| Usuários | Informativos | Modal |
+|---|---|---|
+| ![Cadastro de usuário a 320 px com texto a 200 %: campos na largura, data inteira e o botão Cadastrar usuário em duas linhas sem partir palavra](../imagens/texto-ampliado/usuarios-cadastro-320-texto-200.png) | ![Cadastro de informativo a 320 px com texto a 200 %: datas inteiras e o botão Salvar rascunho](../imagens/texto-ampliado/informativos-cadastro-320-texto-200.png) | ![Modal Aniversariantes de hoje a 320 px com texto a 200 %, aberta no topo com o título e a primeira pessoa](../imagens/mural/modal-aniversario-texto-ampliado-320.png) |
+| Cadastro: nada passa da tela; o `select` fechado recorta "Escolha o perfil" (controle nativo). Lista e detalhe: `usuarios-lista-320-texto-200.png`, `usuarios-detalhe-320-texto-200.png`. | Cadastro; o detalhe está em `informativos-detalhe-320-texto-200.png`. | Abre no topo, com o foco no título; "Aniversariantes" ainda quebra no meio (palavra mais larga que a modal). Depois do Tab: `modal-aniversario-texto-ampliado-320-fechar.png`. |
+
+## Administração → Informativos (2026-12-03)
+
+| Lista | Detalhe publicado |
+|---|---|
+| ![Lista de informativos com título, período, ordem e situação: Agendado, Rascunho e Vigente](../imagens/mural/informativos-lista-desktop.png) | ![Detalhe do informativo Parada programada da linha 2: conteúdo, imagem e publicação](../imagens/mural/informativos-detalhe-publicado-desktop.png) |
+| Só Admin e Gerente. A situação vem do período e da publicação: Rascunho, Agendado, Vigente ou Encerrado. | Conteúdo, imagem (com prévia) e publicação, cada um com sua ação. Retirar do mural não apaga o informativo. |
+
+## Área de trabalho (substituída pelo mural em 2026-12-03; capturas mantidas como histórico)
 
 | Desktop | Celular |
 |---|---|

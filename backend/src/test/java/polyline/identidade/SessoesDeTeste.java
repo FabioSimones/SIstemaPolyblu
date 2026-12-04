@@ -11,7 +11,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import polyline.identidade.infra.UsuariosJdbc;
 
 /**
@@ -24,19 +24,19 @@ public final class SessoesDeTeste {
 	}
 
 	public record Csrf(Cookie cookie, String token) {
-		public MockHttpServletRequestBuilder em(MockHttpServletRequestBuilder requisicao) {
+		public <B extends AbstractMockHttpServletRequestBuilder<B>> B em(B requisicao) {
 			return requisicao.cookie(cookie).header("X-XSRF-TOKEN", token);
 		}
 	}
 
 	public record Sessao(String usuario, MockHttpSession sessao, Csrf csrf) {
 		/** Requisição com a sessão e o token CSRF atual. */
-		public MockHttpServletRequestBuilder em(MockHttpServletRequestBuilder requisicao) {
+		public <B extends AbstractMockHttpServletRequestBuilder<B>> B em(B requisicao) {
 			return csrf.em(requisicao.session(sessao));
 		}
 
 		/** Requisição com a sessão, mas sem o token CSRF. */
-		public MockHttpServletRequestBuilder semCsrf(MockHttpServletRequestBuilder requisicao) {
+		public <B extends AbstractMockHttpServletRequestBuilder<B>> B semCsrf(B requisicao) {
 			return requisicao.session(sessao);
 		}
 	}
