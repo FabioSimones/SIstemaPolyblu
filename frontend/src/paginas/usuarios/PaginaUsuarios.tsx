@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { listarUsuarios } from '../../api/usuarios'
 import estilos from '../Formularios.module.css'
-import { CHAVE_USUARIOS, Carregando, FalhaAoCarregar, Situacao, Titulo } from './comum'
+import { AO_MURAL, CHAVE_USUARIOS, Carregando, FalhaAoCarregar, Situacao, Titulo } from './comum'
 import { NAO_INFORMADO } from './DadosPessoais'
 
 /**
@@ -23,7 +23,7 @@ export function PaginaUsuarios() {
       <p className={estilos.texto}>Contas que o seu perfil gerencia. Contas inativas continuam na lista, com o histórico preservado.</p>
 
       {usuarios.isPending && <Carregando texto="Carregando usuários…" />}
-      {usuarios.isError && <FalhaAoCarregar erro={usuarios.error} tentando={usuarios.isFetching} aoTentar={() => void usuarios.refetch()} />}
+      {usuarios.isError && <FalhaAoCarregar saida={AO_MURAL} erro={usuarios.error} tentando={usuarios.isFetching} aoTentar={() => void usuarios.refetch()} />}
       {usuarios.data?.length === 0 && <p className={estilos.vazio}>Nenhuma conta para você gerenciar ainda.</p>}
       {usuarios.data && usuarios.data.length > 0 && (
         <table className={estilos.tabela}>

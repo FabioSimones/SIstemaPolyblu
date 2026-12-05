@@ -200,9 +200,12 @@
   }
 }
 
-/* No computador a navegação fica no cabeçalho e no menu lateral. */
+/* No computador a navegação fica no cabeçalho e no menu lateral, mas só quando a barra cabe no cabeçalho (condição
+   explicada em AreaAutenticada.module.css). Com o texto ampliado pela raiz numa janela de computador, o botão fica. */
 @media (min-width: 64rem) {
-  .abrir {
-    display: none;
+  @container cabecalho (min-width: calc(64em - 20px)) {
+    .abrir {
+      display: none;
+    }
   }
 }

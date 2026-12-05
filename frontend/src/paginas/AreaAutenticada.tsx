@@ -9,11 +9,13 @@ import { ListaDeModulos, useModuloAtivo } from '../navegacao/Listas'
 import { MenuLateral } from '../navegacao/MenuLateral'
 import { PainelDeNavegacao } from '../navegacao/PainelDeNavegacao'
 import { useSair } from '../sessao/Sessao'
+import { ProvedorDeComunicados } from './mural/Comunicados'
 import estilos from './AreaAutenticada.module.css'
 
 /**
- * Moldura de todas as telas autenticadas: módulos no cabeçalho (no celular, botão de menu e nome do módulo), menu
- * lateral dentro de um módulo e controle de conta. Cada página dá foco ao próprio título ao abrir.
+ * Moldura de todas as telas autenticadas: Mural e módulos no cabeçalho (no celular, botão de menu e nome do módulo), menu
+ * lateral dentro de um módulo e controle de conta. Cada página dá foco ao próprio título ao abrir. Depois do login,
+ * a modal de comunicados abre sobre tudo (ProvedorDeComunicados).
  */
 export function AreaAutenticada({ usuario }: { usuario: UsuarioAutenticado }) {
   const sair = useSair()
@@ -30,27 +32,29 @@ export function AreaAutenticada({ usuario }: { usuario: UsuarioAutenticado }) {
   }, [sair.error])
 
   return (
-    <Moldura
-      inicio={<PainelDeNavegacao />}
-      navegacao={
-        <>
-          {modulo && (
-            <span className={estilos.moduloAtual}>
-              <span className="visualmente-oculto">Módulo: </span>
-              {modulo.nome}
-            </span>
-          )}
-          <div className={estilos.barra}>
-            <ListaDeModulos variante="barra" />
-          </div>
-        </>
-      }
-      direita={
-        <MenuDaConta usuario={usuario.usuario} roles={usuario.roles} imagem={usuario.imagem} comImagemDoPerfil saindo={sair.isPending} aoSair={() => sair.mutate()} />
-      }
-      lateral={modulo?.grupos ? <MenuLateral modulo={modulo} /> : undefined}
-    >
-      <Outlet />
-    </Moldura>
+    <ProvedorDeComunicados>
+      <Moldura
+        inicio={<PainelDeNavegacao />}
+        navegacao={
+          <>
+            {modulo && (
+              <span className={estilos.moduloAtual}>
+                <span className="visualmente-oculto">Módulo: </span>
+                {modulo.nome}
+              </span>
+            )}
+            <div className={estilos.barra}>
+              <ListaDeModulos variante="barra" />
+            </div>
+          </>
+        }
+        direita={
+          <MenuDaConta usuario={usuario.usuario} roles={usuario.roles} imagem={usuario.imagem} comImagemDoPerfil saindo={sair.isPending} aoSair={() => sair.mutate()} />
+        }
+        lateral={modulo?.grupos ? <MenuLateral modulo={modulo} /> : undefined}
+      >
+        <Outlet />
+      </Moldura>
+    </ProvedorDeComunicados>
   )
 }

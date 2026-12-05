@@ -10,11 +10,10 @@ export interface Aniversariante {
   imagem: Imagem
 }
 
-/** Mês corrente no fuso da empresa; `apresentarModal`: a modal de hoje ainda não foi apresentada a esta conta. */
+/** Mês corrente no fuso da empresa. */
 export interface AniversariantesDoMes {
   mes: number
   dia: number
-  apresentarModal: boolean
   aniversariantes: Aniversariante[]
 }
 
@@ -28,12 +27,11 @@ export interface InformativoDoMural {
 }
 
 export const CHAVE_MURAL = ['mural'] as const
+export const CHAVE_ANIVERSARIANTES = [...CHAVE_MURAL, 'aniversariantes'] as const
+export const CHAVE_INFORMATIVOS_DO_MURAL = [...CHAVE_MURAL, 'informativos'] as const
 
 export const aniversariantesDoMes = (signal?: AbortSignal) =>
   exigir(requisicao<AniversariantesDoMes>('/api/mural/aniversariantes', { signal }))
-
-/** Registra que a modal de hoje foi apresentada (204). */
-export const registrarApresentacao = () => requisicao<void>('/api/mural/aniversariantes/apresentacao', { metodo: 'POST' })
 
 export const informativosDoMural = (signal?: AbortSignal) =>
   exigir(requisicao<InformativoDoMural[]>('/api/mural/informativos', { signal }))

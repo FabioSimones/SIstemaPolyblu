@@ -10,18 +10,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import polyline.identidade.ContaAutenticada;
 import polyline.identidade.Politicas;
 import polyline.mural.aplicacao.ServicoDeAniversariantes;
 import polyline.mural.aplicacao.ServicoDeAniversariantes.Mural;
@@ -36,8 +31,8 @@ import polyline.plataforma.web.FalhaDeNegocio;
 		  nascimento informados; nome completo, dia, mês e imagem. Nunca ano, idade, nascimento completo, contatos ou id.
 		  Ordem: dia e, no empate, nome. Nascido em 29/02 aparece em fevereiro; em ano não bissexto não fica "hoje".
 		  Parâmetros enviados são ignorados.
-		- **Modal de aniversário (proposta):** `apresentarModal` é verdadeiro quando há aniversariantes hoje e a modal ainda
-		  não foi apresentada hoje a esta conta; a interface a apresenta e registra pelo POST.
+		- **Comunicados de entrada:** depois de cada login, a interface monta uma modal com os aniversariantes de hoje
+		  (`hoje`) e os informativos vigentes; nada é registrado no servidor.
 		- **Informativos:** só os publicados com o período (datas inclusivas) contendo hoje, na ordem de exibição.""")
 class MuralController {
 
@@ -57,18 +52,10 @@ class MuralController {
 
 	@GetMapping(path = "/api/mural/aniversariantes", produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Aniversariantes do mês corrente")
-	@ApiResponse(responseCode = "200", description = "Mês, dia de hoje, se a modal deve ser apresentada e a lista ordenada")
+	@ApiResponse(responseCode = "200", description = "Mês, dia de hoje e a lista ordenada")
 	@ApiResponse(responseCode = "403", description = "Troca de senha pendente", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
-	Mural aniversariantes(@AuthenticationPrincipal ContaAutenticada conta) {
-		return aniversariantes.doMes(conta.id());
-	}
-
-	@PostMapping("/api/mural/aniversariantes/apresentacao")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Registra que a modal de aniversário de hoje foi apresentada", description = "Idempotente. Exige o cabeçalho X-XSRF-TOKEN.")
-	@ApiResponse(responseCode = "204", description = "Registrada")
-	void registrarApresentacao(@AuthenticationPrincipal ContaAutenticada conta) {
-		aniversariantes.registrarApresentacao(conta.id());
+	Mural aniversariantes() {
+		return aniversariantes.doMes();
 	}
 
 	@GetMapping(path = "/api/mural/informativos", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -81,7 +68,7 @@ class MuralController {
 	}
 
 	@GetMapping("/api/informativos/imagens/{chave}")
-	@Operation(summary = "Imagem de um informativo", description = "Vigente: qualquer perfil. Rascunho, agendado ou encerrado: só Admin e Gerente (os demais recebem 404).")
+	@Operation(summary = "Imagem de um informativo", description = "Vigente: qualquer perfil. Rascunho, agendado ou encerrado: só Admin, Gerente e Supervisor (os demais recebem 404).")
 	@ApiResponse(responseCode = "200", description = "JPEG", content = @Content(mediaType = MediaType.IMAGE_JPEG_VALUE))
 	@ApiResponse(responseCode = "404", description = "Inexistente ou não visível para esta sessão", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
 	ResponseEntity<byte[]> imagem(@PathVariable UUID chave, Authentication autenticacao) {

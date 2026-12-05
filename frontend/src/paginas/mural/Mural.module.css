@@ -6,6 +6,15 @@
   container: mural / inline-size;
 }
 
+/* Título e "Ver comunicados": o botão desce para baixo do título quando não cabe ao lado. */
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
 .colunas {
   display: grid;
   gap: 2rem;
@@ -206,74 +215,4 @@
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;
-}
-
-/* ---- Modal de aniversário ----------------------------------------------------------------------------------- */
-
-.modal {
-  width: min(26rem, calc(100vw - 16px));
-  padding: min(1.5rem, 24px);
-  border: 0;
-  border-radius: var(--raio-painel);
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  box-shadow: 0 16px 48px -12px rgba(20, 20, 20, 0.35);
-  overscroll-behavior: contain;
-}
-
-.modal::backdrop {
-  background: rgba(20, 20, 20, 0.4);
-}
-
-/* Aberta pelo ponteiro: entrada curta. Aberta sozinha ou pelo teclado: imediata. */
-.modal[open][data-animar='true'] {
-  animation: entrada var(--dur-abrir) var(--ease-out);
-}
-
-@keyframes entrada {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
-}
-
-.tituloModal {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.listaModal {
-  display: grid;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.listaModal li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  min-width: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.fecharModal {
-  width: 100%;
-  margin-top: 1.5rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal[open][data-animar='true'] {
-    animation-name: aparecer;
-  }
-}
-
-@keyframes aparecer {
-  from {
-    opacity: 0;
-  }
 }

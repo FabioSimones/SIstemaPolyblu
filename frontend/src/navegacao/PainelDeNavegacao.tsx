@@ -1,18 +1,19 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { Modulo } from './estrutura'
-import { ListaDeFuncoes, ListaDeModulos, useModuloAtivo } from './Listas'
+import { LinkDoMural, ListaDeFuncoes, ListaDeModulos, useModuloAtivo } from './Listas'
 import estilos from './PainelDeNavegacao.module.css'
 
 /**
- * Navegação no celular e no tablet, em dois níveis no mesmo painel: o principal (Mural e módulos) e o de um
- * módulo (título, "Voltar aos módulos" e as funções). Abre no módulo da página atual; fora de um módulo, no principal.
+ * Navegação no celular e no tablet, em dois níveis no mesmo painel: o principal ("Navegação": Mural e, separado dele,
+ * o grupo "Módulos") e o de um módulo (título, "Voltar aos módulos" e as funções). Abre no módulo da página atual; fora de um módulo, no principal.
  * Só um nível fica no DOM, e a troca é imediata (navegação frequente, sem movimento).
  * <dialog> modal: o navegador bloqueia o fundo (inert), fecha com Esc e devolve o foco ao botão. Aqui ficam o
  * fechamento pelo fundo, pelo botão "Fechar menu" e ao escolher uma página.
  */
 export function PainelDeNavegacao() {
   const dialogo = useRef<HTMLDialogElement>(null)
+  const abrirRef = useRef<HTMLButtonElement>(null)
   const fechar = useRef<HTMLButtonElement>(null)
   const [aberto, setAberto] = useState(false)
   const [peloTeclado, setPeloTeclado] = useState(false)
@@ -26,16 +27,18 @@ export function PainelDeNavegacao() {
   // Módulo explorado no painel (pode não ser o da página atual); sem ele, o nível principal.
   const [explorado, setExplorado] = useState<Modulo>()
 
-  // Janela que passa a largura de computador (tablet girado, janela redimensionada): o painel do celular fecha, já
-  // que lá a navegação fica no cabeçalho e no menu lateral.
+  // A barra de computador voltou ao cabeçalho (tablet girado, janela redimensionada, texto reduzido): o botão de menu
+  // some e o painel fecha. Observa o próprio botão, não uma media query: quem decide é o CSS (media de 64 rem e
+  // contêiner do cabeçalho em em, AreaAutenticada.module.css), e com o texto ampliado pela raiz o botão continua numa
+  // janela de computador, sem fechar o painel.
   useEffect(() => {
-    if (!window.matchMedia) return // jsdom (testes de unidade) não implementa
-    const computador = window.matchMedia('(min-width: 64rem)')
-    const aoMudar = () => {
-      if (computador.matches) dialogo.current?.close()
-    }
-    computador.addEventListener('change', aoMudar)
-    return () => computador.removeEventListener('change', aoMudar)
+    const botao = abrirRef.current
+    if (!botao || typeof ResizeObserver === 'undefined') return // jsdom (testes de unidade) não implementa
+    const observador = new ResizeObserver(() => {
+      if (botao.getClientRects().length === 0) dialogo.current?.close() // display: none
+    })
+    observador.observe(botao)
+    return () => observador.disconnect()
   }, [])
 
   function abrir(evento: MouseEvent<HTMLButtonElement>) {
@@ -65,6 +68,7 @@ export function PainelDeNavegacao() {
   return (
     <>
       <button
+        ref={abrirRef}
         type="button"
         className={estilos.abrir}
         aria-haspopup="dialog"
@@ -81,7 +85,7 @@ export function PainelDeNavegacao() {
         ref={dialogo}
         id={idDialogo}
         className={estilos.painel}
-        aria-labelledby={`${idTitulo} ${explorado ? idNivel : idModulos}`}
+        aria-labelledby={explorado ? `${idTitulo} ${idNivel}` : idTitulo}
         data-instantaneo={peloTeclado}
         onClick={aoClicar}
         onClose={() => setAberto(false)}
@@ -89,7 +93,7 @@ export function PainelDeNavegacao() {
         <div className={estilos.conteudo}>
           <div className={estilos.topo}>
             <h2 id={idTitulo} className={estilos.titulo}>
-              Menu
+              Navegação
             </h2>
             <button ref={fechar} type="button" className={estilos.fechar} onClick={() => dialogo.current?.close()}>
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false">
@@ -112,12 +116,15 @@ export function PainelDeNavegacao() {
               <ListaDeFuncoes modulo={explorado} />
             </section>
           ) : (
-            <section className={estilos.secao}>
-              <h3 id={idModulos} className={estilos.subtitulo}>
-                Módulos
-              </h3>
-              <ListaDeModulos variante="painel" aoEscolher={trocarNivel} />
-            </section>
+            <>
+              <LinkDoMural variante="painel" />
+              <section className={estilos.secao} aria-labelledby={idModulos}>
+                <h3 id={idModulos} className={estilos.subtitulo}>
+                  Módulos
+                </h3>
+                <ListaDeModulos variante="painel" aoEscolher={trocarNivel} />
+              </section>
+            </>
           )}
         </div>
       </dialog>

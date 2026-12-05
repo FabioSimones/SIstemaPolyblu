@@ -19,23 +19,34 @@ export function useModuloAtivo() {
 }
 
 /**
+ * Mural, a página inicial: fica fora da lista de módulos, porque não é um módulo. No cabeçalho do computador vem antes
+ * dos módulos, separado por um traço; no painel, no nível principal, acima do grupo "Módulos". O logotipo continua
+ * levando ao mural.
+ */
+export function LinkDoMural({ variante }: { variante: 'barra' | 'painel' }) {
+  return (
+    <div className={`${estilos[variante]} ${estilos.inicio}`}>
+      <NavLink to="/" end className={estilos.modulo ?? ''}>
+        Mural
+      </NavLink>
+    </div>
+  )
+}
+
+/**
  * Seleção de módulo: horizontal no cabeçalho do computador (links), vertical no painel do celular. No painel
- * (`aoEscolher`), o nível principal também traz o Mural, e os módulos com funções são botões que trocam o
- * conteúdo do painel, sem navegar.
+ * (`aoEscolher`), os módulos com funções são botões que trocam o conteúdo do painel, sem navegar.
+ * No cabeçalho, um único landmark "Navegação" reúne o Mural e a lista "Módulos" (o Mural não é um módulo, mas quem
+ * navega por landmarks o encontra junto deles). No painel, o diálogo já se chama "Navegação": lá a nav é "Módulos".
  */
 export function ListaDeModulos({ variante, aoEscolher }: { variante: 'barra' | 'painel'; aoEscolher?: (modulo: Modulo) => void }) {
   const ativo = useModuloAtivo()
   const modulos = useModulosVisiveis()
+  const barra = variante === 'barra'
   return (
-    <nav aria-label="Módulos" className={estilos[variante]}>
-      <ul className={estilos.modulos}>
-        {aoEscolher && (
-          <li>
-            <NavLink to="/" end className={estilos.modulo ?? ''}>
-              Mural
-            </NavLink>
-          </li>
-        )}
+    <nav aria-label={barra ? 'Navegação' : 'Módulos'} className={estilos[variante]}>
+      {barra && <LinkDoMural variante="barra" />}
+      <ul className={estilos.modulos} aria-label={barra ? 'Módulos' : undefined}>
         {modulos.map((modulo) => (
           <li key={modulo.nome}>
             {aoEscolher && modulo.grupos ? (

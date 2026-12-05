@@ -29,6 +29,9 @@ export function foraDaTela(pagina: Page) {
       .filter((e) => e.getBoundingClientRect().right > visivel + 1)
       .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} (${Math.round(e.getBoundingClientRect().width)} px)`)
     if (raiz.scrollWidth > visivel) fora.unshift(`rolagem lateral: ${raiz.scrollWidth} > ${visivel}`)
+    // Na área autenticada quem rola é o <main> (Moldura.module.css): o transbordamento lateral aparece nele.
+    const conteudo = document.getElementById('conteudo')
+    if (conteudo && conteudo.scrollWidth > conteudo.clientWidth) fora.unshift(`rolagem lateral no conteúdo: ${conteudo.scrollWidth} > ${conteudo.clientWidth}`)
     return fora
   })
 }

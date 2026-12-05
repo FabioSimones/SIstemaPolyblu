@@ -49,10 +49,17 @@ class PoliticasTest {
 		assertThat(permite(Politicas.gerenciarUsuarios(), com(role))).isEqualTo(esperado);
 	}
 
+	@ParameterizedTest
+	@EnumSource(Role.class)
+	void gerenciar_informativos_admin_gerente_e_supervisor_sim_operador_e_ajudante_nao(Role role) {
+		boolean esperado = List.of(Role.ADMIN, Role.GERENTE, Role.SUPERVISOR).contains(role);
+		assertThat(permite(Politicas.gerenciarInformativos(), com(role))).isEqualTo(esperado);
+	}
+
 	@Test
 	void ajudante_tem_exatamente_as_permissoes_do_operador_sem_heranca_das_demais() {
 		for (AuthorizationManager<Object> politica : List.<AuthorizationManager<Object>>of(Politicas.gerenciarPerfis(),
-				Politicas.consultarPerfis(), Politicas.gerenciarUsuarios())) {
+				Politicas.consultarPerfis(), Politicas.gerenciarUsuarios(), Politicas.gerenciarInformativos())) {
 			assertThat(permite(politica, com(Role.AJUDANTE))).isEqualTo(permite(politica, com(Role.OPERADOR)));
 		}
 	}

@@ -69,3 +69,13 @@
   background: var(--cor-marca-suave);
   border-color: var(--cor-marca);
 }
+
+/* Avatar em uso: etiqueta em texto (não só cor), presente mesmo quando outra opção está marcada. */
+.emUso {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-texto);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

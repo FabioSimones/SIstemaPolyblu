@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { senhaDasContasDeTeste } from './credenciais'
+import { semRolagemLateral } from './rolagem'
 import { METODOS, abrirComTextoAmpliado, foraDaTela, textoNormal } from './texto-ampliado'
 
 // Administração de usuários com o backend REAL (ambiente efêmero). As contas fictícias admin/gerente/supervisor/operador/
@@ -40,6 +41,10 @@ async function cadastrar(pagina: Page, usuario: string, perfil: string) {
   await pagina.getByLabel('Nome completo').fill('Pessoa Fictícia ' + usuario)
   await pagina.getByLabel('Data de nascimento').fill(NASCIMENTO)
   await pagina.getByLabel('Nome de usuário').fill(usuario)
+  // TJU4: a dica não fala mais em "diferente do nome completo".
+  await expect(pagina.getByLabel('Nome de usuário')).toHaveAccessibleDescription(
+    'Usado para entrar no sistema. Letras sem acento, números, ponto, sublinhado ou hífen. Por exemplo: maria.souza',
+  )
   await pagina.getByLabel('Perfil').selectOption(perfil)
   await pagina.getByLabel('Senha temporária').fill(temporaria)
   await pagina.getByRole('button', { name: 'Cadastrar usuário' }).click()
@@ -51,7 +56,7 @@ async function cadastrar(pagina: Page, usuario: string, perfil: string) {
 async function trocarSenhaTemporaria(pagina: Page, usuario: string, temporaria: string) {
   await entrar(pagina, usuario, temporaria)
   await expect(titulo(pagina, 'Troque sua senha')).toBeVisible()
-  await expect(pagina.getByRole('navigation', { name: 'Módulos' })).toHaveCount(0)
+  await expect(pagina.getByRole('navigation', { name: 'Navegação', exact: true })).toHaveCount(0)
   const definitiva = senhaAleatoria()
   await pagina.getByLabel('Senha temporária').fill(temporaria)
   await pagina.getByLabel('Nova senha', { exact: true }).fill(definitiva)
@@ -82,7 +87,7 @@ test.describe('desktop', () => {
     await expect(titulo(page, 'Troque sua senha')).toBeVisible()
     await sair(page)
     await trocarSenhaTemporaria(page, usuario, temporaria)
-    await expect(page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: 'Administração' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Módulos' }).getByRole('link', { name: 'Administração' })).toHaveCount(0)
     await sair(page)
 
     await entrar(page, 'admin', SENHA!)
@@ -132,6 +137,32 @@ test.describe('desktop', () => {
     await outra.context().close()
   })
 
+  test('recusas de permissão sem "Tentar de novo": a própria conta (403) e conta fora da hierarquia (404)', async ({ page, browser }) => {
+    await entrar(page, 'admin', SENHA!)
+    await expect(titulo(page, 'Mural')).toBeVisible()
+    const usuario = nomeNovo('e2e-sup')
+    const temporaria = await cadastrar(page, usuario, 'Supervisor')
+    const propria = new URL(page.url()).pathname
+    await page.goto('/administracao/usuarios')
+    // Conta de perfil acima do Supervisor, fora da hierarquia dele: a do gerente fictício.
+    const doGerente = await page.getByRole('link', { name: 'gerente', exact: true }).getAttribute('href')
+
+    const outra = await novaPagina(browser, page)
+    await trocarSenhaTemporaria(outra, usuario, temporaria)
+    for (const [caminho, mensagem] of [
+      [propria, 'Sua própria conta não é alterada por esta tela. Peça a outro gestor.'],
+      [doGerente!, 'Usuário não encontrado entre as contas que você gerencia. Volte à lista e abra de novo.'],
+    ] as const) {
+      await outra.goto(caminho)
+      const alerta = outra.getByRole('alert').filter({ hasText: mensagem })
+      await expect(alerta).toBeVisible()
+      await expect(alerta.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0)
+      await alerta.getByRole('link', { name: 'Voltar à lista' }).click()
+      await expect(titulo(outra, 'Usuários')).toBeVisible()
+    }
+    await outra.context().close()
+  })
+
   test('Gerente só atribui Supervisor, Operador e Ajudante; Operador não vê nem acessa a Administração', async ({ page }) => {
     await entrar(page, 'gerente', SENHA!)
     await expect(titulo(page, 'Mural')).toBeVisible()
@@ -144,7 +175,7 @@ test.describe('desktop', () => {
 
     await entrar(page, 'operador', SENHA!)
     await expect(titulo(page, 'Mural')).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: 'Administração' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Módulos' }).getByRole('link', { name: 'Administração' })).toHaveCount(0)
     await page.goto('/administracao/usuarios')
     await expect(titulo(page, 'Acesso negado')).toBeVisible()
     // Sem menu lateral nem módulo "Administração" para quem não gerencia usuários.
@@ -167,7 +198,7 @@ test.describe('desktop: Ajudante de operador e dados pessoais', () => {
     // O Ajudante troca a senha, vê a Laminação, consulta perfis pela API e não vê a Administração.
     const ajudante = await novaPagina(browser, page)
     await trocarSenhaTemporaria(ajudante, usuario, temporaria)
-    const modulos = ajudante.getByRole('navigation', { name: 'Módulos' })
+    const modulos = ajudante.getByRole('list', { name: 'Módulos' })
     await expect(modulos.getByRole('link', { name: 'Laminação' })).toBeVisible()
     await expect(modulos.getByRole('link', { name: 'Administração' })).toHaveCount(0)
     expect((await ajudante.request.get('/api/perfis')).status()).toBe(200)
@@ -244,12 +275,11 @@ test.describe('celular', () => {
     await cadastrar(page, usuario, 'Operador')
 
     await page.getByRole('button', { name: 'Abrir menu' }).click()
-    const painel = page.getByRole('dialog', { name: 'Menu' })
+    const painel = page.getByRole('dialog', { name: /^Navegação/ })
     await painel.getByRole('navigation', { name: 'Funções da Administração' }).getByRole('link', { name: 'Usuários' }).click()
     await expect(titulo(page, 'Usuários')).toBeVisible()
     await expect(page.getByRole('link', { name: usuario })).toBeVisible()
-    const { largura, visivel } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, visivel: document.documentElement.clientWidth }))
-    expect(largura).toBeLessThanOrEqual(visivel)
+    await semRolagemLateral(page)
 
     await page.getByRole('link', { name: usuario }).click()
     await page.getByRole('button', { name: 'Inativar' }).click()

@@ -55,8 +55,11 @@ public final class Politicas {
 				Role.OPERADOR.name(), Role.AJUDANTE.name());
 	}
 
-	/** Cadastrar, editar, publicar e retirar informativos do mural: Admin e Gerente (U-37). */
+	/**
+	 * Cadastrar, editar, publicar e retirar informativos do mural: Admin, Gerente e Supervisor (U-37; Supervisor incluído
+	 * pelo Fábio em 2026-12-04). Não dá nenhuma outra permissão administrativa.
+	 */
 	public static <T> AuthorizationManager<T> gerenciarInformativos() {
-		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name());
+		return AuthorityAuthorizationManager.hasAnyRole(Role.ADMIN.name(), Role.GERENTE.name(), Role.SUPERVISOR.name());
 	}
 }

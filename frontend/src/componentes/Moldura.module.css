@@ -76,11 +76,62 @@
   padding-inline: clamp(1rem, 2.5vw, 1.5rem);
 }
 
+/* Computador: o controle de conta é o único item do cabeçalho que encolhe (um nome de usuário longo ganha
+   reticências; MenuDaConta.module.css). Mural, módulos e marca ficam inteiros. No celular quem encolhe é o nome do
+   módulo (AreaAutenticada.module.css), e a conta já mostra só a imagem. Vale só com a barra de computador no
+   cabeçalho (condição em AreaAutenticada.module.css); sem ela, o nome do módulo encolhe, como no celular. */
+@media (min-width: 64rem) {
+  @container cabecalho (min-width: calc(64em - 20px)) {
+    .moldura[data-larga='true'] .direita {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+}
+
+/* Barra de computador na faixa compacta (cabeçalho de 64 a 80 em, como Listas.module.css; com o texto normal, 64 a
+   80 rem de janela): Mural e módulos precisam da largura do cabeçalho, e o selo do ambiente sai. Só existe no
+   desenvolvimento; em produção, nada muda. */
+@media (min-width: 64rem) {
+  @container cabecalho (min-width: calc(64em - 20px)) and (max-width: 80em) {
+    .moldura[data-larga='true'] .ambiente {
+      display: none;
+    }
+  }
+}
+
+/*
+ * Área autenticada: só o conteúdo rola. A moldura tem a altura da janela, o cabeçalho fica fora da rolagem e o
+ * <main> rola logo abaixo dele, então nenhum campo focado passa por baixo do cabeçalho (com a rolagem do documento e
+ * o cabeçalho sticky, passava). O menu lateral tem rolagem própria (MenuLateral.module.css).
+ */
+.moldura[data-larga='true'] {
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.moldura[data-larga='true'] .cabecalho {
+  position: relative; /* fora da rolagem: não precisa ser sticky; z-index mantém o painel da conta por cima */
+}
+
+.moldura[data-larga='true'] .corpo {
+  min-height: 0;
+}
+
 .moldura[data-larga='true'] .conteudo {
   max-width: none;
   margin-inline: 0;
   /* Mínimo em px: com o texto a 200 % num celular, o recuo não dobra e sobra espaço para a palavra inteira. */
   padding-inline: clamp(min(1rem, 16px), 3vw, 2.5rem);
+  overflow-y: auto;
+  /* O campo focado para com o rótulo e uma linha de erro visíveis acima da entrada, não colado na borda. */
+  scroll-padding-top: 3.5rem;
+}
+
+/* Diálogo modal aberto (painel do celular, confirmação, aniversário): o conteúdo atrás não rola. Antes, o
+   html:has(dialog[open]) do painel bastava, porque quem rolava era o documento. */
+:global(html:has(dialog[open])) .moldura[data-larga='true'] .conteudo {
+  overflow-y: hidden;
 }
 
 /* Atalho de teclado: aparece só ao receber o foco. */

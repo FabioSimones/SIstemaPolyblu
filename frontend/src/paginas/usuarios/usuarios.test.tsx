@@ -16,7 +16,7 @@ const AJUDANTE: UsuarioAutenticado = { usuario: 'ajudante', roles: ['Ajudante de
 const SEM_DADOS: DadosPessoais = { nomeCompleto: null, apelido: null, dataNascimento: null, email: null, telefone: null, versao: 0 }
 const titulo = (nome: string) => screen.findByRole('heading', { level: 1, name: nome })
 const foraDoPainel = (lista: HTMLElement[]) => lista.find((el) => !el.closest('dialog'))!
-const barraDeModulos = () => within(foraDoPainel(screen.getAllByRole('navigation', { name: 'Módulos', hidden: true })))
+const barraDeModulos = () => within(foraDoPainel(screen.getAllByRole('list', { name: 'Módulos', hidden: true })))
 
 const conta = (dados: Partial<UsuarioDetalhe> = {}): UsuarioDetalhe => ({
   id: 7,
@@ -138,6 +138,10 @@ describe('Administração → Usuários', () => {
 
     await u.type(screen.getByLabelText('Nome completo'), 'Maria Fictícia de Souza')
     await u.type(screen.getByLabelText('Data de nascimento'), '1990-05-03')
+    // TJU4: sem "diferente do nome completo"; ficam o uso, os caracteres aceitos e o exemplo.
+    expect(screen.getByLabelText('Nome de usuário')).toHaveAccessibleDescription(
+      'Usado para entrar no sistema. Letras sem acento, números, ponto, sublinhado ou hífen. Por exemplo: maria.souza',
+    )
     await u.type(screen.getByLabelText('Nome de usuário'), 'maria.souza')
     await u.selectOptions(perfil, 'Operador')
     await u.type(screen.getByLabelText('Senha temporária'), 'Temporaria-123')
@@ -146,6 +150,68 @@ describe('Administração → Usuários', () => {
     expect(await screen.findByText('Este nome de usuário já está em uso. Escolha outro.')).toBeInTheDocument()
     expect(screen.getByLabelText('Nome de usuário')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Senha temporária')).toHaveValue('')
+  })
+})
+
+// TJU5: "Tentar de novo" só quando repetir pode resolver. Saída: nas listas, "Voltar ao mural"; no detalhe e no
+// cadastro, "Voltar à lista".
+describe('falha ao carregar', () => {
+  const recusaDaApi = (status: number, mensagem: string) => json(status, { title: 'Recusa', status, detail: 'x', erros: [{ campo: null, mensagem }] })
+  const alerta = () => within(screen.getByRole('alert'))
+
+  it('403 da própria conta: mensagem do servidor, sem "Tentar de novo", com "Voltar à lista"', async () => {
+    const backend = backendDoSupervisor()
+    backend.substituir('GET /api/usuarios/3', () => recusaDaApi(403, 'Sua própria conta não é alterada por esta tela. Peça a outro gestor.'))
+    renderizar('/administracao/usuarios/3')
+    await titulo('Usuário')
+
+    expect(await screen.findByText('Sua própria conta não é alterada por esta tela. Peça a outro gestor.')).toBeInTheDocument()
+    expect(alerta().queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+    expect(alerta().getByRole('link', { name: 'Voltar à lista' })).toHaveAttribute('href', '/administracao/usuarios')
+  })
+
+  it('404 de conta fora das que a pessoa gerencia: sem "Tentar de novo"', async () => {
+    const backend = backendDoSupervisor()
+    const mensagem = 'Usuário não encontrado entre as contas que você gerencia. Volte à lista e abra de novo.'
+    backend.substituir('GET /api/usuarios/9', () => recusaDaApi(404, mensagem))
+    renderizar('/administracao/usuarios/9')
+
+    expect(await screen.findByText(mensagem)).toBeInTheDocument()
+    expect(alerta().queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+    expect(alerta().getByRole('link', { name: 'Voltar à lista' })).toBeInTheDocument()
+  })
+
+  it('403 na própria lista: sem "Tentar de novo" e com saída para o mural, não para a lista recusada', async () => {
+    const backend = backendDoSupervisor()
+    backend.substituir('GET /api/usuarios', () => problema(403, 'Proibido'))
+    renderizar('/administracao/usuarios')
+
+    expect(await screen.findByText('Seu usuário não tem permissão para esta ação.')).toBeInTheDocument()
+    expect(alerta().queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+    expect(alerta().queryByRole('link', { name: 'Voltar à lista' })).not.toBeInTheDocument()
+    expect(alerta().getByRole('link', { name: 'Voltar ao mural' })).toHaveAttribute('href', '/')
+  })
+
+  it('falha de rede no detalhe: "Tentar de novo" carrega a conta quando a conexão volta', async () => {
+    const backend = backendDoSupervisor()
+    backend.substituir('GET /api/usuarios/7', () => Promise.reject(new TypeError('Failed to fetch')))
+    renderizar('/administracao/usuarios/7')
+
+    expect(await screen.findByText('Não foi possível falar com o servidor. Verifique a conexão e tente de novo.')).toBeInTheDocument()
+    expect(alerta().getByRole('link', { name: 'Voltar à lista' })).toBeInTheDocument()
+    backend.substituir('GET /api/usuarios/7', () => json(200, conta()))
+    await userEvent.setup().click(alerta().getByRole('button', { name: 'Tentar de novo' }))
+    expect(await titulo('maria.souza')).toBeInTheDocument()
+  })
+
+  it('erro do servidor na lista: "Tentar de novo" continua, com saída para o mural', async () => {
+    const backend = backendDoSupervisor()
+    backend.substituir('GET /api/usuarios', () => problema(500, 'Erro interno'))
+    renderizar('/administracao/usuarios')
+
+    expect(await screen.findByText('Não foi possível falar com o servidor. Verifique a conexão e tente de novo.')).toBeInTheDocument()
+    expect(alerta().getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(alerta().getByRole('link', { name: 'Voltar ao mural' })).toHaveAttribute('href', '/')
   })
 })
 
@@ -307,7 +373,7 @@ describe('primeiro acesso', () => {
     expect(await titulo('Troque sua senha')).toHaveFocus()
     // O mural não aparece (nem é consultado) durante a troca obrigatória.
     expect(backend.rotas().filter((r) => r.includes('/api/mural'))).toEqual([])
-    expect(screen.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Navegação' })).not.toBeInTheDocument()
     const u = userEvent.setup()
 
     await u.type(screen.getByLabelText('Senha temporária'), 'errada')

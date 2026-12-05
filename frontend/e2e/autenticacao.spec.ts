@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { senhaDasContasDeTeste } from './credenciais'
+import { semRolagemLateral } from './rolagem'
 
 // Integração com o backend REAL pelo proxy /api do Vite, com as contas fictícias criadas pela própria API.
 const SENHA = senhaDasContasDeTeste()
@@ -38,14 +39,6 @@ async function naoCobre(aviso: Locator, alvos: Locator[]) {
     const sobrepoe = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     expect(sobrepoe, `notificação sobre ${alvo.toString()}`).toBe(false)
   }
-}
-
-async function semRolagemLateral(pagina: Page) {
-  const { largura, visivel } = await pagina.evaluate(() => ({
-    largura: document.documentElement.scrollWidth,
-    visivel: document.documentElement.clientWidth,
-  }))
-  expect(largura).toBeLessThanOrEqual(visivel)
 }
 
 test('acesso anônimo à área protegida leva à tela de entrada, sem rolagem lateral', async ({ page }) => {

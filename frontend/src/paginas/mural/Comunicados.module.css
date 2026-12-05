@@ -1,0 +1,167 @@
+/* Modal de comunicados: <dialog> modal (camada superior, centrada sobre conteúdo, cabeçalho e menus). Título,
+   "Fechar" e controles ficam fixos; só o comunicado rola. Recuos com teto em px: com o texto a 200 % em 320 px, o
+   espaço vai para o texto (02-DIRECAO-VISUAL.md, 16.5). */
+.modal {
+  /* Recuo lateral: 24 px, menos em tela estreita (16 px a 320 px). */
+  --recuo: min(1.5rem, 24px, 5vw);
+  width: min(40rem, calc(100vw - 16px));
+  /* Substitui o máximo do navegador (100% - 6px - 2em), que encolhe a modal quando o texto cresce. */
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-painel);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 16px 48px -12px rgba(20, 20, 20, 0.35);
+  overflow: hidden;
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Vários comunicados: altura fixa, para a modal não mudar de tamanho a cada troca. */
+.modal[data-varios='true'] {
+  height: min(36rem, calc(100dvh - 16px));
+}
+
+.modal::backdrop {
+  background: rgba(20, 20, 20, 0.4);
+}
+
+/* Aberta pelo ponteiro: entrada curta. Depois do login ou pelo teclado: imediata. */
+.modal[open][data-animar='true'] {
+  animation: entrada var(--dur-abrir) var(--ease-out);
+}
+
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+/* O "Fechar" desce para a linha de baixo se o título ampliado não couber ao lado (nunca parte a palavra). */
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: min(1.25rem, 20px) var(--recuo) 0;
+}
+
+.titulo {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.carrossel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding-top: 0.75rem;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-inline: var(--recuo);
+}
+
+/* Pausar/Retomar: pílula com texto visível (o estado se lê, não só o ícone). */
+.pausa {
+  display: inline-flex;
+  align-items: center;
+  gap: min(0.5rem, 8px);
+  min-height: 44px;
+  padding: min(0.375rem, 6px) min(1rem, 16px) min(0.375rem, 6px) min(0.875rem, 14px);
+  border: 1px solid var(--cor-borda-campo);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-cor) ease,
+    border-color var(--dur-cor) ease;
+}
+
+.pausa:hover {
+  background: var(--cor-superficie-suave);
+  border-color: var(--cor-texto);
+}
+
+.pausa svg {
+  flex: none;
+}
+
+.corpo {
+  flex: 1;
+  min-height: 0;
+  padding: min(1rem, 16px) var(--recuo) min(1.5rem, 24px);
+  border-top: 1px solid var(--cor-linha);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.slide {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.slide img {
+  max-height: 16rem;
+}
+
+/* Troca automática: aparece suave (só opacidade). Troca pela pessoa: imediata. */
+.slide[data-pelo-tempo='true'] {
+  animation: aparecer var(--dur-abrir) var(--ease-out);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+.pessoas {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pessoas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open][data-animar='true'] {
+    animation-name: aparecer;
+  }
+
+  .slide[data-pelo-tempo='true'] {
+    animation: none;
+  }
+}

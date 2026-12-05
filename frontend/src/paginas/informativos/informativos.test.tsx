@@ -32,13 +32,43 @@ const informativo = (dados: Partial<Informativo> = {}): Informativo => ({
 })
 
 describe('Administração → Informativos', () => {
-  it('Supervisor não vê Informativos e, no acesso direto, recebe "Acesso negado" sem chamar a API', async () => {
+  it('Supervisor vê Informativos no menu e abre a lista (incluído em 2026-12-04)', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
+    backend.substituir('GET /api/informativos', () => json(200, [informativo()]))
     renderizar('/administracao/informativos')
-    expect(await titulo('Acesso negado')).toHaveFocus()
-    expect(screen.getByText('Os informativos do mural são só para Admin e Gerente.')).toBeInTheDocument()
-    expect(within(funcoesDaAdministracao()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Usuários'])
-    expect(backend.rotas().filter((r) => r.includes('/api/informativos'))).toEqual([])
+    expect(await titulo('Informativos')).toHaveFocus()
+    expect(within(funcoesDaAdministracao()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Usuários', 'Informativos'])
+    expect(await screen.findByRole('link', { name: 'Parada programada' })).toBeInTheDocument()
+  })
+
+  it('Operador e Ajudante, no acesso direto, recebem "Acesso negado" sem chamar a API', async () => {
+    for (const role of ['Operador', 'Ajudante']) {
+      const backend = criarBackendFalso({ sessao: { usuario: role.toLowerCase(), roles: [role], trocaDeSenhaObrigatoria: false, imagem: PADRAO } })
+      const { unmount } = renderizar('/administracao/informativos/novo')
+      expect(await titulo('Acesso negado')).toHaveFocus()
+      expect(screen.queryByRole('link', { name: 'Informativos' })).not.toBeInTheDocument()
+      expect(backend.rotas().filter((r) => r.includes('/api/informativos'))).toEqual([])
+      unmount()
+    }
+  })
+
+  it('falha ao carregar: 404 sem "Tentar de novo" e com "Voltar à lista"; erro do servidor na lista com ele e saída para o mural', async () => {
+    const backend = criarBackendFalso({ sessao: GERENTE })
+    backend.substituir('GET /api/informativos/99', () => recusa(404, [{ campo: null, mensagem: 'Informativo não encontrado.' }]))
+    const { unmount } = renderizar('/administracao/informativos/99')
+    expect(await screen.findByText('Informativo não encontrado.')).toBeInTheDocument()
+    let alerta = within(screen.getByRole('alert'))
+    expect(alerta.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+    expect(alerta.getByRole('link', { name: 'Voltar à lista' })).toHaveAttribute('href', '/administracao/informativos')
+    unmount()
+
+    backend.substituir('GET /api/informativos', () => json(503, { title: 'Indisponível', status: 503, detail: 'x' }))
+    renderizar('/administracao/informativos')
+    expect(await screen.findByText('Não foi possível falar com o servidor. Verifique a conexão e tente de novo.')).toBeInTheDocument()
+    alerta = within(screen.getByRole('alert'))
+    expect(alerta.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(alerta.queryByRole('link', { name: 'Voltar à lista' })).not.toBeInTheDocument()
+    expect(alerta.getByRole('link', { name: 'Voltar ao mural' })).toHaveAttribute('href', '/')
   })
 
   it('Gerente vê a entrada no menu e a lista com período, ordem e situação em texto', async () => {

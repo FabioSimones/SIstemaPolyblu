@@ -10,7 +10,10 @@ afterEach(() => {
 
 // Sem CSS no jsdom, as duas navegações estão no DOM: a do cabeçalho/menu lateral e a do painel do celular (<dialog>).
 const foraDoPainel = (lista: HTMLElement[]) => lista.find((el) => !el.closest('dialog'))!
-const barraDeModulos = () => foraDoPainel(screen.getAllByRole('navigation', { name: 'Módulos', hidden: true }))
+// Cabeçalho: landmark "Navegação" com o Mural e a lista "Módulos" (no painel, a nav "Módulos" não tem lista rotulada).
+const navDoCabecalho = () => foraDoPainel(screen.getAllByRole('navigation', { name: 'Navegação', hidden: true }))
+const barraDeModulos = () => foraDoPainel(screen.getAllByRole('list', { name: 'Módulos', hidden: true }))
+const muralNoCabecalho = () => foraDoPainel(screen.getAllByRole('link', { name: 'Mural', hidden: true }))
 const menuLateral = () => within(screen.getByRole('navigation', { name: /^Funções d/ }).closest('aside')!)
 const painel = () => document.querySelector('dialog')!
 const titulo = (nome: string) => screen.findByRole('heading', { level: 1, name: nome })
@@ -97,11 +100,33 @@ describe('navegação por módulos', () => {
     expect(screen.queryByRole('navigation', { name: /^Funções d/ })).not.toBeInTheDocument()
     expect(within(barraDeModulos()).getByRole('link', { name: 'Laminação' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Polyline, mural' })).toHaveAttribute('href', '/')
+    expect(muralNoCabecalho()).toHaveAttribute('aria-current', 'page')
 
     await userEvent.setup().click(within(barraDeModulos()).getByRole('link', { name: 'Laminação' }))
 
     await titulo('Ordens de produção')
     expect(roteador.state.location.pathname).toBe('/laminacao/ordens-de-producao')
+  })
+
+  it('cabeçalho: "Mural" escrito, fora da lista de módulos, atual só no mural; o logotipo continua levando a ele', async () => {
+    criarBackendFalso({ sessao: SUPERVISOR })
+    const { roteador } = renderizar('/laminacao/perfis')
+    await titulo('Perfis')
+    const mural = muralNoCabecalho()
+    expect(mural).toHaveTextContent('Mural')
+    expect(mural).toHaveAttribute('href', '/')
+    expect(mural).not.toHaveAttribute('aria-current')
+    expect(mural.closest('header')).not.toBeNull()
+    expect(barraDeModulos()).not.toContainElement(mural) // não é um módulo...
+    expect(navDoCabecalho()).toContainElement(mural) // ...mas está no mesmo landmark de navegação
+    expect(navDoCabecalho()).toContainElement(barraDeModulos())
+    expect(screen.getByRole('link', { name: 'Polyline, mural' })).toHaveAttribute('href', '/')
+
+    await userEvent.setup().click(mural)
+    expect(await titulo('Mural')).toHaveFocus()
+    expect(roteador.state.location.pathname).toBe('/')
+    expect(muralNoCabecalho()).toHaveAttribute('aria-current', 'page')
+    expect(within(barraDeModulos()).getByRole('link', { name: 'Laminação' })).not.toHaveAttribute('aria-current')
   })
 
   it('sem sessão, o acesso direto leva à entrada e, depois do login, volta à mesma função', async () => {
@@ -141,12 +166,13 @@ describe('painel do celular', () => {
     expect(abrir).toHaveAttribute('aria-expanded', 'true')
     expect(within(painel()).getByRole('button', { name: 'Fechar menu' })).toHaveFocus()
     const dentro = within(painel())
-    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    expect(painel()).toHaveAccessibleName('Navegação Laminação')
     expect(dentro.getByRole('heading', { level: 3, name: 'Laminação' })).toBeInTheDocument()
     expect(dentro.getByRole('button', { name: 'Voltar aos módulos' })).toBeInTheDocument()
     expect(dentro.getByRole('link', { name: 'Ordens de produção' })).toHaveAttribute('aria-current', 'page')
-    // Nível do módulo: nada do nível principal.
+    // Nível do módulo: nada do nível principal (nem o Mural).
     expect(dentro.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
+    expect(dentro.queryByRole('link', { name: 'Mural' })).not.toBeInTheDocument()
     expect(dentro.queryByText('Extrusão', { exact: false })).not.toBeInTheDocument()
 
     await u.click(dentro.getByRole('link', { name: 'Lâminas e acabamentos' }))
@@ -173,7 +199,7 @@ describe('painel do celular', () => {
     expect(painel()).not.toHaveAttribute('open')
 
     await u.click(abrir)
-    await u.click(within(painel()).getByRole('heading', { name: 'Menu' })) // clique dentro não fecha
+    await u.click(within(painel()).getByRole('heading', { name: 'Navegação' })) // clique dentro não fecha
     expect(painel()).toHaveAttribute('open')
     expect(roteador.state.location.pathname).toBe('/laminacao/perfis')
   })
@@ -186,15 +212,21 @@ describe('painel em dois níveis', () => {
     return within(painel())
   }
 
-  it('no mural, abre no nível principal: só módulos, sem funções', async () => {
+  it('no mural, abre no nível principal "Navegação": Mural separado do grupo "Módulos", sem funções', async () => {
     criarBackendFalso({ sessao: SUPERVISOR })
     renderizar('/')
     await titulo('Mural')
     const dentro = await abrirPainel(userEvent.setup())
 
-    expect(painel()).toHaveAccessibleName('Menu Módulos')
-    const modulos = within(dentro.getByRole('navigation', { name: 'Módulos' }))
-    expect(modulos.getByRole('link', { name: 'Mural' })).toHaveAttribute('aria-current', 'page')
+    expect(painel()).toHaveAccessibleName('Navegação')
+    expect(dentro.getByRole('heading', { level: 2, name: 'Navegação' })).toBeInTheDocument()
+    const grupo = dentro.getByRole('region', { name: 'Módulos' })
+    const mural = dentro.getByRole('link', { name: 'Mural' })
+    expect(mural).toHaveAttribute('aria-current', 'page')
+    expect(grupo).not.toContainElement(mural) // no nível principal, fora do grupo dos módulos
+    expect(mural.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // Mural vem antes
+    const modulos = within(within(grupo).getByRole('navigation', { name: 'Módulos' }))
+    expect(modulos.queryByRole('link', { name: 'Mural' })).not.toBeInTheDocument()
     expect(modulos.getByRole('button', { name: 'Laminação, ver funções' })).not.toHaveAttribute('aria-current')
     expect(modulos.getByRole('button', { name: 'Administração, ver funções' })).toBeInTheDocument()
     for (const nome of ['Extrusão', 'Refilação', 'Estoque', 'Manutenção']) {
@@ -217,7 +249,7 @@ describe('painel em dois níveis', () => {
     expect(painel()).toHaveAttribute('open')
     expect(roteador.state.location.pathname).toBe('/')
     expect(dentro.getByRole('heading', { level: 3, name: 'Laminação' })).toHaveFocus()
-    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    expect(painel()).toHaveAccessibleName('Navegação Laminação')
     const laminacao = within(dentro.getByRole('navigation', { name: 'Funções da Laminação' }))
     expect(laminacao.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Ordens de produção', 'Conferência', 'Perfis', 'Cores da base', 'Lâminas e acabamentos',
@@ -231,10 +263,12 @@ describe('painel em dois níveis', () => {
     expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).toHaveFocus()
     expect(dentro.queryByRole('heading', { level: 3, name: 'Laminação' })).not.toBeInTheDocument()
     expect(roteador.state.location.pathname).toBe('/')
+    expect(painel()).toHaveAccessibleName('Navegação')
+    expect(dentro.getByRole('link', { name: 'Mural' })).toBeInTheDocument()
 
     await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
     expect(dentro.getByRole('heading', { level: 3, name: 'Administração' })).toHaveFocus()
-    expect(within(dentro.getByRole('navigation', { name: 'Funções da Administração' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Usuários'])
+    expect(within(dentro.getByRole('navigation', { name: 'Funções da Administração' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Usuários', 'Informativos'])
     expect(dentro.queryByRole('link', { name: 'Perfis' })).not.toBeInTheDocument()
   })
 
@@ -285,11 +319,11 @@ describe('painel em dois níveis', () => {
     let dentro = await abrirPainel(u)
     await u.click(dentro.getByRole('button', { name: 'Voltar aos módulos' }))
     await u.click(dentro.getByRole('button', { name: 'Administração, ver funções' }))
-    expect(painel()).toHaveAccessibleName('Menu Administração')
+    expect(painel()).toHaveAccessibleName('Navegação Administração')
     painel().close() // como o Esc no navegador (o jsdom não fecha o <dialog> pelo teclado; coberto no e2e)
 
     dentro = await abrirPainel(u)
-    expect(painel()).toHaveAccessibleName('Menu Laminação')
+    expect(painel()).toHaveAccessibleName('Navegação Laminação')
     expect(dentro.getByRole('link', { name: 'Perfis' })).toHaveAttribute('aria-current', 'page')
     expect(dentro.queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument()
   })
@@ -301,7 +335,7 @@ describe('painel em dois níveis', () => {
     expect(screen.queryByRole('navigation', { name: /^Funções d/ })).not.toBeInTheDocument()
     const dentro = await abrirPainel(userEvent.setup())
 
-    expect(painel()).toHaveAccessibleName('Menu Módulos')
+    expect(painel()).toHaveAccessibleName('Navegação')
     expect(dentro.getByRole('button', { name: 'Laminação, ver funções' })).not.toHaveAttribute('aria-current')
     expect(dentro.queryByRole('button', { name: /Administração/ })).not.toBeInTheDocument()
     expect(dentro.queryByText('Administração')).not.toBeInTheDocument()

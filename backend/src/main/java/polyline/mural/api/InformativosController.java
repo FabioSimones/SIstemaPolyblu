@@ -36,7 +36,7 @@ import polyline.plataforma.web.FalhaDeNegocio.ErroDeCampo;
 @RestController
 @RequestMapping("/api/informativos")
 @Tag(name = "Informativos", description = """
-		Administração dos informativos do mural: Admin e Gerente (os demais perfis: **403**). Título (até 120), texto simples
+		Administração dos informativos do mural: Admin, Gerente e Supervisor (Operador e Ajudante: **403**). Título (até 120), texto simples
 		(até 2000, sem HTML), início e término (datas inclusivas no fuso da empresa), ordem de exibição (1 a 999; o 1 aparece
 		primeiro) e imagem opcional com descrição para leitor de tela. Nasce como rascunho; só os publicados dentro do
 		período aparecem no mural. Não há exclusão: o informativo é retirado do mural.

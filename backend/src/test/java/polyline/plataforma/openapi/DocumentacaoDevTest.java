@@ -64,7 +64,7 @@ class DocumentacaoDevTest {
 			.andExpect(jsonPath("$.paths['/api/conta/imagem'].delete").exists())
 			.andExpect(jsonPath("$.paths['/api/fotos/{chave}'].get").exists())
 			.andExpect(jsonPath("$.paths['/api/mural/aniversariantes'].get").exists())
-			.andExpect(jsonPath("$.paths['/api/mural/aniversariantes/apresentacao'].post").exists())
+			.andExpect(jsonPath("$.paths['/api/mural/aniversariantes/apresentacao']").doesNotExist()) // apresentação diária retirada (2026-12-04)
 			.andExpect(jsonPath("$.paths['/api/mural/informativos'].get").exists())
 			.andExpect(jsonPath("$.paths['/api/informativos'].get").exists())
 			.andExpect(jsonPath("$.paths['/api/informativos'].post").exists())
@@ -76,7 +76,7 @@ class DocumentacaoDevTest {
 			.andExpect(jsonPath("$.paths['/api/informativos/imagens/{chave}'].get").exists())
 			// Sem exclusão de informativo (proposta M-12).
 			.andExpect(jsonPath("$.paths['/api/informativos/{id}'].delete").doesNotExist())
-			.andExpect(jsonPath("$.paths.length()").value(31));
+			.andExpect(jsonPath("$.paths.length()").value(30));
 	}
 
 	@Test

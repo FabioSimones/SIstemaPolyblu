@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, Outlet } from 'react-router'
-import { ErroApi, MENSAGENS } from '../../api/cliente'
+import { ErroApi, MENSAGENS, type TipoDeErro } from '../../api/cliente'
 import { PERFIS_GESTORES } from '../../api/usuarios'
 import { Botao } from '../../componentes/Botao'
 import { useSessao } from '../../sessao/Sessao'
@@ -33,16 +33,41 @@ export function Carregando({ texto }: { texto: string }) {
   )
 }
 
-export function FalhaAoCarregar({ erro, aoTentar, tentando }: { erro: unknown; aoTentar: () => void; tentando: boolean }) {
+/**
+ * Repetir só resolve falha passageira: rede ou servidor fora do ar, erro inesperado, token CSRF vencido (a repetição
+ * obtém outro) e registro alterado no meio da leitura. Recusa de permissão (403), registro inexistente ou fora das
+ * contas que a pessoa gerencia (404) e endereço inválido (400) voltam iguais; sem sessão (401), a interface já leva à
+ * entrada.
+ */
+const REPETIVEIS: readonly TipoDeErro[] = ['indisponivel', 'inesperado', 'csrf', 'conflito']
+export const repetirPodeResolver = (erro: unknown) => !(erro instanceof ErroApi) || REPETIVEIS.includes(erro.tipo)
+
+/**
+ * Saída da tela que falhou. Nas listas (Usuários, Informativos), "Voltar à lista" levaria à mesma tela: a saída é
+ * "Voltar ao mural". No detalhe e no cadastro, a saída é "Voltar à lista" (por exemplo, no 403 do Supervisor que abre a
+ * própria conta pelo endereço, a lista é a tela certa para seguir).
+ */
+export type Saida = { para: string; texto: string }
+export const AO_MURAL: Saida = { para: '/', texto: 'Voltar ao mural' }
+const A_LISTA_DE_USUARIOS: Saida = { para: '/administracao/usuarios', texto: 'Voltar à lista' }
+
+export function FalhaAoCarregar({ erro, aoTentar, tentando, saida = A_LISTA_DE_USUARIOS }: {
+  erro: unknown
+  aoTentar: () => void
+  tentando: boolean
+  saida?: Saida
+}) {
   return (
     <div className={estilos.secao} role="alert">
       <p className={estilos.texto}>{mensagemDe(erro)}</p>
       <div className={estilos.acoes}>
-        <Botao type="button" variante="secundario" carregando={tentando} textoCarregando="Tentando…" onClick={aoTentar}>
-          Tentar de novo
-        </Botao>
-        <Link to="/administracao/usuarios" className={estilos.voltar}>
-          Voltar à lista
+        {repetirPodeResolver(erro) && (
+          <Botao type="button" variante="secundario" carregando={tentando} textoCarregando="Tentando…" onClick={aoTentar}>
+            Tentar de novo
+          </Botao>
+        )}
+        <Link to={saida.para} className={estilos.voltar}>
+          {saida.texto}
         </Link>
       </div>
     </div>

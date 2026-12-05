@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import { PERFIS_DOS_INFORMATIVOS } from '../api/informativos'
 
 /**
  * Módulos do topo e suas funções. Laminação e Administração têm rotas; os demais aparecem como "Em breve", sem link.
- * Administração (gestão de usuários) só aparece para Admin, Gerente e Supervisor, e Informativos dentro dela só para
- * Admin e Gerente; quem decide o acesso é a API.
+ * Administração (gestão de usuários e informativos) só aparece para Admin, Gerente e Supervisor (Supervisor nos
+ * informativos desde 2026-12-04); quem decide o acesso é a API.
  * Funções derivadas dos requisitos confirmados da laminação (docs/funcional/01-LAMINACAO.md): OP (L-175 a L-177),
  * conferência (L-157 a L-159), perfis (L-183 a L-194), cores da base e lâminas/acabamentos (L-195). Apontamentos,
  * setup e observações ficam dentro da OP (L-130, L-137), por isso não são entradas do menu.
@@ -92,7 +93,7 @@ export const GRUPOS_ADMINISTRACAO: { rotulo: string; funcoes: Funcao[] }[] = [
         descricao: 'Avisos do mural: cadastro, período, imagem e publicação.',
         // Quadro de avisos no suporte.
         icone: <Icone><rect x="3.25" y="3.5" width="13.5" height="10" rx="1.5" /><path d="M6.5 7h7 M6.5 10h4.5 M10 13.5v3.25 M7.5 16.75h5" /></Icone>,
-        roles: ['Admin', 'Gerente'],
+        roles: PERFIS_DOS_INFORMATIVOS,
       },
     ],
   },

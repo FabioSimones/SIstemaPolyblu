@@ -8,11 +8,9 @@ import java.util.List;
 import java.util.Locale;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import polyline.identidade.Aniversariantes;
 import polyline.identidade.Aniversariantes.Aniversariante;
 import polyline.identidade.ImagemDePerfil;
-import polyline.mural.infra.ApresentacoesJdbc;
 
 /**
  * Aniversariantes do mês corrente no fuso da empresa (relógio injetado). Ordem: dia, nome (ordem alfabética do
@@ -26,21 +24,18 @@ public class ServicoDeAniversariantes {
 	public record Item(String nome, int dia, int mes, boolean hoje, ImagemDePerfil imagem) {
 	}
 
-	/** {@code apresentarModal}: há aniversariantes hoje e a modal de hoje ainda não foi apresentada a quem consulta. */
-	public record Mural(int mes, int dia, boolean apresentarModal, List<Item> aniversariantes) {
+	public record Mural(int mes, int dia, List<Item> aniversariantes) {
 	}
 
 	private final Aniversariantes aniversariantes;
-	private final ApresentacoesJdbc apresentacoes;
 	private final Clock relogio;
 
-	public ServicoDeAniversariantes(Aniversariantes aniversariantes, ApresentacoesJdbc apresentacoes, Clock relogio) {
+	public ServicoDeAniversariantes(Aniversariantes aniversariantes, Clock relogio) {
 		this.aniversariantes = aniversariantes;
-		this.apresentacoes = apresentacoes;
 		this.relogio = relogio;
 	}
 
-	public Mural doMes(long conta) {
+	public Mural doMes() {
 		LocalDate hoje = LocalDate.now(relogio);
 		Collator alfabetica = Collator.getInstance(Locale.of("pt", "BR"));
 		List<Item> itens = aniversariantes.doMes(hoje.getMonthValue()).stream()
@@ -48,12 +43,6 @@ public class ServicoDeAniversariantes {
 				.thenComparingLong(Aniversariante::conta))
 			.map(a -> new Item(a.nome(), a.dia(), a.mes(), a.dia() == hoje.getDayOfMonth(), a.imagem()))
 			.toList();
-		boolean algumHoje = itens.stream().anyMatch(Item::hoje);
-		return new Mural(hoje.getMonthValue(), hoje.getDayOfMonth(), algumHoje && !apresentacoes.apresentada(conta, hoje), itens);
-	}
-
-	@Transactional
-	public void registrarApresentacao(long conta) {
-		apresentacoes.registrar(conta, LocalDate.now(relogio));
+		return new Mural(hoje.getMonthValue(), hoje.getDayOfMonth(), itens);
 	}
 }

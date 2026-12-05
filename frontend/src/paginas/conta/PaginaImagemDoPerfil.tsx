@@ -33,7 +33,10 @@ export function PaginaImagemDoPerfil() {
   const refArquivo = useRef<HTMLInputElement>(null)
   const refAvatares = useRef<HTMLFieldSetElement>(null)
   const imagem = sessao?.imagem ?? { tipo: 'padrao' }
-  const [avatar, setAvatar] = useState<IdDoAvatar | ''>(imagem.tipo === 'avatar' ? imagem.avatar : '')
+  // Avatar em uso (gravado) e avatar marcado na lista: diferentes enquanto a escolha não foi aplicada.
+  const emUso = imagem.tipo === 'avatar' ? imagem.avatar : ''
+  const [avatar, setAvatar] = useState<IdDoAvatar | ''>(emUso)
+  const pendente = avatar !== '' && avatar !== emUso ? avatarPorId(avatar) : undefined
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [erros, setErros] = useState<{ avatar?: string | undefined; arquivo?: string | undefined }>({})
   const [confirmando, setConfirmando] = useState(false)
@@ -44,11 +47,13 @@ export function PaginaImagemDoPerfil() {
   }, [])
 
   /** Grava a nova imagem na sessão em cache (cabeçalho) e atualiza o mural, onde a pessoa pode aparecer. */
-  function aplicar(nova: Imagem, titulo: string) {
+  function aplicar(nova: Imagem, titulo: string, descricao = 'A nova imagem já aparece no controle da conta e no mural.') {
     consultas.setQueryData<UsuarioAutenticado | null>(CHAVE_SESSAO, (s) => (s ? { ...s, imagem: nova } : s))
     void consultas.invalidateQueries({ queryKey: CHAVE_MURAL })
     setErros({})
-    notificar('imagem-do-perfil', { tipo: 'sucesso', titulo, descricao: 'A nova imagem já aparece no controle da conta e no mural.' })
+    // A lista volta a marcar só o avatar em uso: nenhum depois de foto ou remoção.
+    setAvatar(nova.tipo === 'avatar' ? nova.avatar : '')
+    notificar('imagem-do-perfil', { tipo: 'sucesso', titulo, descricao })
   }
 
   function falhou(erro: unknown, campo: 'avatar' | 'arquivo') {
@@ -78,10 +83,7 @@ export function PaginaImagemDoPerfil() {
   })
   const remover = useMutation({
     mutationFn: removerImagem,
-    onSuccess: (nova) => {
-      setAvatar('')
-      aplicar(nova, 'Imagem removida.')
-    },
+    onSuccess: (nova) => aplicar(nova, 'Imagem removida.', 'Sua conta voltou à imagem padrão.'),
     onError: (erro) => notificar('imagem-do-perfil', { tipo: 'erro', titulo: 'Não foi possível remover a imagem', descricao: mensagemDoEnvio(erro) }),
     onSettled: () => setConfirmando(false),
   })
@@ -152,9 +154,16 @@ export function PaginaImagemDoPerfil() {
             <div className={estilos.avatares}>
               {AVATARES.map((a) => (
                 <label key={a.id} className={estilos.opcao}>
-                  <input type="radio" name="avatar" value={a.id} checked={avatar === a.id} onChange={() => setAvatar(a.id)} />
+                  <input type="radio" name="avatar" value={a.id} checked={avatar === a.id} onChange={() => setAvatar(a.id)}
+                    aria-describedby={a.id === emUso ? 'avatar-em-uso' : undefined} />
                   <img src={a.url} alt="" width={64} height={64} />
                   <span>{a.nome}</span>
+                  {/* Fora do nome do rádio (que é só o nome do avatar); anunciado como descrição dele. */}
+                  {a.id === emUso && (
+                    <span id="avatar-em-uso" className={estilos.emUso} aria-hidden="true">
+                      Em uso
+                    </span>
+                  )}
                 </label>
               ))}
             </div>
@@ -163,6 +172,10 @@ export function PaginaImagemDoPerfil() {
             <Botao type="submit" carregando={usarAvatar.isPending} textoCarregando="Salvando…">
               Usar este avatar
             </Botao>
+            {/* Sempre no DOM (região viva); vazia, não ocupa linha própria no formulário. */}
+            <p role="status" className={formularios.dica}>
+              {pendente && `“${pendente.nome}” ainda não está em uso. Para aplicar, use “Usar este avatar”.`}
+            </p>
           </div>
         </form>
       </section>

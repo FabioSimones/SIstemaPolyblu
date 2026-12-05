@@ -29,8 +29,8 @@ export interface CamposDoInformativo {
   descricaoDaImagem: string | null
 }
 
-/** Só Admin e Gerente cadastram e publicam (a API decide de fato). */
-export const PERFIS_DOS_INFORMATIVOS = ['Admin', 'Gerente']
+/** Admin, Gerente e Supervisor cadastram e publicam (Supervisor desde 2026-12-04; a API decide de fato). */
+export const PERFIS_DOS_INFORMATIVOS = ['Admin', 'Gerente', 'Supervisor']
 
 const caminho = (id: number | string) => `/api/informativos/${encodeURIComponent(id)}`
 

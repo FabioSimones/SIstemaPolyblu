@@ -1,5 +1,8 @@
+/* min-width e max-width: no cabeçalho da área autenticada no computador (.direita pode encolher, Moldura.module.css),
+   um nome de usuário longo encolhe com reticências em vez de empurrar a barra para fora da tela. */
 .raiz {
   position: relative;
+  min-width: 0;
 }
 
 /* Controle de navegação/conta: pílula (raio diferente de botões e campos). */
@@ -15,6 +18,7 @@
   color: var(--cor-texto);
   font-weight: 600;
   font-size: 0.9375rem;
+  max-width: 100%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -66,6 +70,11 @@
   /* O mínimo também cabe na tela: com o texto ampliado, 15 rem passaria da borda esquerda (min-width vence max-width). */
   min-width: min(15rem, calc(100vw - 2rem));
   max-width: min(20rem, calc(100vw - 2rem));
+  /* Cabe na janela abaixo do cabeçalho (texto a 200 % em tela baixa) e rola por dentro: o documento não rola mais
+     (só o conteúdo, Moldura.module.css), então "Sair" seria inalcançável. */
+  max-height: calc(100dvh - var(--altura-cabecalho) - 0.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 0.25rem;
   padding: 1rem;
@@ -220,3 +229,4 @@
     white-space: nowrap;
   }
 }
+

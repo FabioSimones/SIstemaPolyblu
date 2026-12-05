@@ -44,6 +44,9 @@ describe('imagem do perfil', () => {
     await u.click(screen.getByRole('button', { name: 'Usar este avatar' }))
 
     expect(await screen.findByText('Avatar escolhido.')).toBeInTheDocument()
+    expect(screen.getByText('A nova imagem já aparece no controle da conta e no mural.')).toBeInTheDocument()
+    expect(within(grupo).getByRole('radio', { name: 'Bobina' })).toBeChecked()
+    expect(within(grupo).getByRole('radio', { name: 'Bobina' })).toHaveAccessibleDescription('Em uso')
     const envio = backend.chamadas.find((c) => c.caminho === '/api/conta/imagem/avatar')!
     expect(envio.corpo).toEqual({ avatar: 'avatar-02' })
     expect(envio.cabecalhos.get('X-XSRF-TOKEN')).toBe('token-7')
@@ -108,10 +111,46 @@ describe('imagem do perfil', () => {
     await u.click(within(screen.getByRole('dialog', { name: 'Remover a imagem do perfil?' })).getByRole('button', { name: 'Remover imagem' }))
 
     expect(await screen.findByText('Imagem removida.')).toBeInTheDocument()
+    // TJU7: a remoção diz para onde a conta voltou, sem o complemento de avatar e foto.
+    expect(screen.getByText('Sua conta voltou à imagem padrão.')).toBeInTheDocument()
+    expect(screen.queryByText('A nova imagem já aparece no controle da conta e no mural.')).not.toBeInTheDocument()
     expect(backend.quantas('DELETE /api/conta/imagem')).toBe(1)
     expect(screen.getByText('Imagem padrão: a inicial do seu nome de usuário.')).toBeInTheDocument()
     expect(cabecalho().querySelector('button img')).toBeNull()
     expect(screen.getByRole('button', { name: 'Conta de supervisor' })).toHaveTextContent('S')
+  })
+
+  it('avatar em uso × escolha pendente; depois da foto, nenhum avatar fica marcado nem "Em uso"', async () => {
+    const backend = criarBackendFalso({ sessao: { ...SUPERVISOR, imagem: { tipo: 'avatar', avatar: 'avatar-02' } } })
+    backend.substituir('POST /api/conta/imagem/foto', () => json(200, { tipo: 'foto', url: '/api/fotos/nova' }))
+    renderizar('/conta/imagem')
+    await titulo('Imagem do perfil')
+    const u = userEvent.setup()
+    const grupo = within(screen.getByRole('group', { name: 'Escolha um avatar' }))
+    const radio = (nome: string) => grupo.getByRole('radio', { name: nome })
+    const pendente = () => screen.getAllByRole('status').find((s) => s.textContent?.includes('ainda não está em uso'))
+
+    // Ao abrir: o avatar em uso marcado e identificado em texto; nada pendente.
+    expect(radio('Bobina')).toBeChecked()
+    expect(radio('Bobina')).toHaveAccessibleDescription('Em uso')
+    expect(pendente()).toBeUndefined()
+
+    // Escolha ainda não aplicada: outra opção marcada, a em uso continua identificada e a pendência é dita.
+    await u.click(radio('Forro em réguas'))
+    expect(radio('Forro em réguas')).toBeChecked()
+    expect(radio('Forro em réguas')).not.toHaveAccessibleDescription()
+    expect(radio('Bobina')).not.toBeChecked()
+    expect(radio('Bobina')).toHaveAccessibleDescription('Em uso')
+    expect(pendente()).toHaveTextContent('“Forro em réguas” ainda não está em uso. Para aplicar, use “Usar este avatar”.')
+
+    // Foto enviada: nenhum avatar marcado, nenhum "Em uso", nenhuma pendência.
+    await u.upload(screen.getByLabelText('Foto (JPEG ou PNG)'), arquivo('rosto.png', 'image/png'))
+    await u.click(screen.getByRole('button', { name: 'Enviar foto' }))
+    expect(await screen.findByText('Foto enviada.')).toBeInTheDocument()
+    expect(screen.getByText('A nova imagem já aparece no controle da conta e no mural.')).toBeInTheDocument()
+    expect(grupo.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked)).toEqual([])
+    expect(screen.queryByText('Em uso')).not.toBeInTheDocument()
+    expect(pendente()).toBeUndefined()
   })
 
   it('foto que não carrega cai para a imagem padrão; 503 explica que o servidor está ocupado', async () => {

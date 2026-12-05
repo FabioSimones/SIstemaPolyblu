@@ -29,7 +29,7 @@ import polyline.identidade.infra.UsuariosJdbc;
 
 /**
  * Aniversariantes do mural com relógio ajustável no fuso da empresa: ordem, exposição mínima, contas fora da lista,
- * virada de mês e de ano, 29 de fevereiro e a apresentação diária da modal. O banco é compartilhado entre as classes de
+ * virada de mês e de ano e 29 de fevereiro. O banco é compartilhado entre as classes de
  * teste: as asserções olham só as pessoas criadas aqui (marcador único no nome).
  */
 @TesteDeIntegracao
@@ -160,42 +160,6 @@ class AniversariantesApiTest {
 	}
 
 	@Test
-	void modal_uma_vez_por_dia_para_cada_usuario() throws Exception {
-		pessoa("Modal Hoje", "1985-08-19");
-		relogio.em(LocalDateTime.of(2026, 8, 19, 8, 0));
-		Sessao primeiro = entrar();
-		Sessao segundo = entrar();
-
-		assertThat((Boolean) JsonPath.read(mural(primeiro), "$.apresentarModal")).isTrue();
-		mvc.perform(primeiro.em(post("/api/mural/aniversariantes/apresentacao"))).andExpect(status().isNoContent());
-		mvc.perform(primeiro.em(post("/api/mural/aniversariantes/apresentacao"))).andExpect(status().isNoContent()); // idempotente
-		assertThat((Boolean) JsonPath.read(mural(primeiro), "$.apresentarModal")).isFalse();
-		// Entrar de novo (outra sessão da mesma conta) não repete.
-		Sessao deNovo = SessoesDeTeste.entrarComo(mvc, primeiro.usuario(), UsuariosDeTeste.SENHA);
-		assertThat((Boolean) JsonPath.read(mural(deNovo), "$.apresentarModal")).isFalse();
-		// Outro usuário ainda não viu.
-		assertThat((Boolean) JsonPath.read(mural(segundo), "$.apresentarModal")).isTrue();
-
-		// No dia seguinte (sem aniversariantes deste teste), nenhuma modal para quem só tinha os deste teste... e o
-		// registro de ontem não vale para hoje.
-		relogio.em(LocalDateTime.of(2026, 8, 20, 8, 0));
-		String amanha = mural(primeiro);
-		assertThat(meus(amanha)).allSatisfy(a -> assertThat(a).containsEntry("hoje", false));
-		assertThat((Integer) JsonPath.read(amanha, "$.dia")).isEqualTo(20);
-		assertThat(jdbc.sql("SELECT count(*) FROM aniversario_apresentacoes a JOIN usuarios u ON u.id = a.usuario_id WHERE u.nome_usuario = :u")
-			.param("u", primeiro.usuario()).query(Integer.class).single()).isEqualTo(1);
-	}
-
-	@Test
-	void sem_aniversariante_hoje_nao_ha_modal() throws Exception {
-		pessoa("Outro Dia", "1985-09-02");
-		relogio.em(LocalDateTime.of(2026, 9, 25, 8, 0)); // nenhuma data de nascimento dos testes cai em 25/09
-		String json = mural(entrar());
-		assertThat(meus(json)).hasSize(1);
-		assertThat((Boolean) JsonPath.read(json, "$.apresentarModal")).isFalse();
-	}
-
-	@Test
 	void exige_role_e_csrf() throws Exception {
 		mvc.perform(get("/api/mural/aniversariantes")).andExpect(status().isUnauthorized());
 		String pendente = UsuariosDeTeste.criar(usuarios, codificador, Role.GERENTE);
@@ -203,9 +167,8 @@ class AniversariantesApiTest {
 		Sessao p = SessoesDeTeste.entrarComo(mvc, pendente, UsuariosDeTeste.SENHA);
 		mvc.perform(p.em(get("/api/mural/aniversariantes"))).andExpect(status().isForbidden());
 		mvc.perform(p.em(get("/api/mural/informativos"))).andExpect(status().isForbidden());
-		mvc.perform(p.em(post("/api/mural/aniversariantes/apresentacao"))).andExpect(status().isForbidden());
-		Sessao s = entrar();
-		mvc.perform(s.semCsrf(post("/api/mural/aniversariantes/apresentacao"))).andExpect(status().isForbidden());
+		// A apresentação diária saiu (2026-12-04): a rota não existe mais para ninguém.
+		mvc.perform(entrar().em(post("/api/mural/aniversariantes/apresentacao"))).andExpect(status().isForbidden());
 		for (Role role : Role.values()) {
 			Sessao r = SessoesDeTeste.entrar(mvc, usuarios, codificador, role);
 			mvc.perform(r.em(get("/api/mural/aniversariantes"))).andExpect(status().isOk());

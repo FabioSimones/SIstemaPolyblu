@@ -9,6 +9,9 @@ export type MotivoDeSaida = 'saiu' | 'expirada' | null
 
 interface ContextoDeSessao {
   motivo: MotivoDeSaida
+  /** Login concluído (com a troca obrigatória de senha, se havia) e comunicados ainda não apresentados. */
+  comunicadosPendentes: boolean
+  comunicadosApresentados: () => void
   iniciar: (usuario: UsuarioAutenticado) => Promise<void>
   encerrar: (motivo: Exclude<MotivoDeSaida, null>) => Promise<void>
 }
@@ -18,6 +21,8 @@ const Contexto = createContext<ContextoDeSessao | null>(null)
 export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const consultas = useQueryClient()
   const [motivo, setMotivo] = useState<MotivoDeSaida>(null)
+  // Só em memória: atualizar a página ou abrir outra aba não é um login novo e não apresenta os comunicados de novo.
+  const [comunicadosPendentes, setComunicadosPendentes] = useState(false)
   // Último usuário conhecido: permite perceber quando uma sessão que existia deixou de existir (expirou).
   const ultimoUsuario = useRef<UsuarioAutenticado | null>(null)
 
@@ -39,6 +44,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const iniciar = useCallback(
     async (usuario: UsuarioAutenticado) => {
       setMotivo(null)
+      // Com a troca obrigatória pendente, os comunicados esperam a troca (que chama iniciar de novo).
+      setComunicadosPendentes(!usuario.trocaDeSenhaObrigatoria)
       await substituirSessao(usuario)
     },
     [substituirSessao],
@@ -47,6 +54,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const encerrar = useCallback(
     async (novoMotivo: Exclude<MotivoDeSaida, null>) => {
       setMotivo(novoMotivo)
+      setComunicadosPendentes(false)
       await substituirSessao(null)
     },
     [substituirSessao],
@@ -71,7 +79,11 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     [consultas],
   )
 
-  const valor = useMemo(() => ({ motivo, iniciar, encerrar }), [motivo, iniciar, encerrar])
+  const comunicadosApresentados = useCallback(() => setComunicadosPendentes(false), [])
+  const valor = useMemo(
+    () => ({ motivo, comunicadosPendentes, comunicadosApresentados, iniciar, encerrar }),
+    [motivo, comunicadosPendentes, comunicadosApresentados, iniciar, encerrar],
+  )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }
 
@@ -88,6 +100,12 @@ export function useSessao() {
 
 export function useMotivoDeSaida(): MotivoDeSaida {
   return useContextoDeSessao().motivo
+}
+
+/** Comunicados de entrada: pendentes logo depois de um login concluído na interface (inclusive a troca de senha). */
+export function useComunicadosDaEntrada() {
+  const { comunicadosPendentes, comunicadosApresentados } = useContextoDeSessao()
+  return { pendentes: comunicadosPendentes, apresentados: comunicadosApresentados }
 }
 
 /** Login: nunca repetido automaticamente. Em falha de CSRF, só obtém um token novo para a próxima tentativa. */

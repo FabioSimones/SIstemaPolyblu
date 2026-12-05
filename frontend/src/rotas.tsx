@@ -43,9 +43,9 @@ export const rotas: RouteObject[] = [
           { path: 'usuarios/novo', element: <PaginaNovoUsuario /> },
           { path: 'usuarios/:id', element: <PaginaUsuario /> },
           {
-            // Informativos do mural: só Admin e Gerente.
+            // Informativos do mural: Admin, Gerente e Supervisor.
             path: 'informativos',
-            element: <SoPara perfis={PERFIS_DOS_INFORMATIVOS} explicacao="Os informativos do mural são só para Admin e Gerente." />,
+            element: <SoPara perfis={PERFIS_DOS_INFORMATIVOS} explicacao="Os informativos do mural são só para Admin, Gerente e Supervisor." />,
             children: [
               { index: true, element: <PaginaInformativos /> },
               { path: 'novo', element: <PaginaNovoInformativo /> },

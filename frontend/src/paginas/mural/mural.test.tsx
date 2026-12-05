@@ -1,8 +1,8 @@
-import { act, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AniversariantesDoMes, InformativoDoMural } from '../../api/mural'
-import { MURAL_VAZIO, PADRAO, SUPERVISOR, adiada, criarBackendFalso, json, problema } from '../../testes/backendFalso'
+import { MURAL_VAZIO, PADRAO, SUPERVISOR, criarBackendFalso, json, problema } from '../../testes/backendFalso'
 import { renderizar } from '../../testes/renderizar'
 
 afterEach(() => {
@@ -11,12 +11,10 @@ afterEach(() => {
 
 const titulo = (nome: string) => screen.findByRole('heading', { level: 1, name: nome })
 const secaoDeAniversariantes = () => within(screen.getByRole('complementary', { name: /^Aniversariantes/ }))
-const modal = () => screen.queryByRole('dialog', { name: 'Aniversariantes de hoje' })
 
 const DEZEMBRO: AniversariantesDoMes = {
   mes: 12,
   dia: 3,
-  apresentarModal: true,
   aniversariantes: [
     { nome: 'Ana Lima', dia: 3, mes: 12, hoje: true, imagem: PADRAO },
     { nome: 'Bruno Costa', dia: 3, mes: 12, hoje: true, imagem: { tipo: 'avatar', avatar: 'avatar-02' } },
@@ -33,7 +31,7 @@ const INFORMATIVOS: InformativoDoMural[] = [
 describe('mural', () => {
   it('aniversariantes do mês na ordem recebida, com dia/mês, destaque e etiqueta "Hoje"; vazio de informativos', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
-    backend.substituir('GET /api/mural/aniversariantes', () => json(200, { ...DEZEMBRO, apresentarModal: false }))
+    backend.substituir('GET /api/mural/aniversariantes', () => json(200, DEZEMBRO))
     renderizar('/')
     expect(await titulo('Mural')).toHaveFocus()
     expect(await screen.findByRole('heading', { level: 2, name: 'Aniversariantes de dezembro' })).toBeInTheDocument()
@@ -45,69 +43,24 @@ describe('mural', () => {
     expect(itens[2]).toHaveAttribute('data-hoje', 'false')
     expect(within(itens[2]!).getByText('15/12')).toHaveAttribute('dateTime', '--12-15')
     expect(await screen.findByText('Nenhum informativo publicado no momento.')).toBeInTheDocument()
-    expect(modal()).not.toBeInTheDocument() // já apresentada hoje
-    expect(backend.quantas('POST /api/mural/aniversariantes/apresentacao')).toBe(0)
+    // Página aberta com a sessão que já existia (como ao atualizar): os comunicados não abrem sozinhos.
+    expect(document.querySelector('dialog[open]')).toBeNull()
   })
 
-  it('sem aniversariantes: mensagem de vazio, sem botão nem modal', async () => {
+  it('sem aniversariantes nem informativos: mensagens de vazio, sem "Ver comunicados" nem modal', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
-    backend.substituir('GET /api/mural/aniversariantes', () => json(200, { ...MURAL_VAZIO, apresentarModal: true }))
+    backend.substituir('GET /api/mural/aniversariantes', () => json(200, MURAL_VAZIO))
     renderizar('/')
     expect(await screen.findByText('Nenhum aniversariante neste mês.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ver aniversariantes de hoje' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Nenhum informativo publicado no momento.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver comunicados' })).not.toBeInTheDocument()
     expect(document.querySelector('dialog[open]')).toBeNull()
-    expect(backend.quantas('POST /api/mural/aniversariantes/apresentacao')).toBe(0)
-  })
-
-  it('a modal abre uma vez com os aniversariantes de hoje e registra a apresentação; reabrir não registra de novo', async () => {
-    const backend = criarBackendFalso({ sessao: SUPERVISOR })
-    backend.substituir('GET /api/mural/aniversariantes', () => json(200, DEZEMBRO))
-    renderizar('/')
-    const h1 = await titulo('Mural')
-
-    const janela = (await screen.findByRole('dialog', { name: 'Aniversariantes de hoje' })) as HTMLDialogElement
-    expect(janela).toHaveAttribute('open')
-    expect(within(janela).getAllByRole('listitem').map((i) => i.textContent)).toEqual(['AAna Lima', 'Bruno Costa'])
-    // Foco no título: o diálogo começa no topo mesmo com muitos nomes; Tab leva a "Fechar".
-    expect(within(janela).getByRole('heading', { name: 'Aniversariantes de hoje' })).toHaveFocus()
-    expect(janela.scrollTop).toBe(0)
-    expect(backend.quantas('POST /api/mural/aniversariantes/apresentacao')).toBe(1)
-    const u = userEvent.setup()
-    await u.tab()
-    expect(within(janela).getByRole('button', { name: 'Fechar' })).toHaveFocus()
-
-    await u.click(within(janela).getByRole('button', { name: 'Fechar' }))
-    expect(janela).not.toHaveAttribute('open')
-    expect(h1).toHaveFocus()
-
-    const reabrir = secaoDeAniversariantes().getByRole('button', { name: 'Ver aniversariantes de hoje' })
-    await u.click(reabrir)
-    expect(janela).toHaveAttribute('open')
-    janela.close() // como o Esc no navegador
-    expect(reabrir).toHaveFocus()
-    expect(backend.quantas('POST /api/mural/aniversariantes/apresentacao')).toBe(1)
-  })
-
-  it('não abre a modal sobre outra janela modal (painel de navegação do celular)', async () => {
-    const backend = criarBackendFalso({ sessao: SUPERVISOR })
-    const resposta = adiada<Response>()
-    backend.substituir('GET /api/mural/aniversariantes', () => resposta.promessa)
-    renderizar('/')
-    await titulo('Mural')
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Abrir menu' }))
-
-    await act(async () => resposta.resolver(json(200, DEZEMBRO)))
-    await screen.findByText('Carla Dias')
-    expect(screen.getByRole('button', { name: 'Ver aniversariantes de hoje' })).toBeInTheDocument()
-    // Só o painel continua aberto.
-    expect([...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('h2')?.textContent)).toEqual(['Menu'])
-    expect(backend.quantas('POST /api/mural/aniversariantes/apresentacao')).toBe(0)
   })
 
   it('a falha de uma seção não derruba a outra, e "Tentar de novo" recarrega só ela', async () => {
     const backend = criarBackendFalso({ sessao: SUPERVISOR })
     backend.substituir('GET /api/mural/informativos', () => problema(503, 'Serviço indisponível'))
-    backend.substituir('GET /api/mural/aniversariantes', () => json(200, { ...DEZEMBRO, apresentarModal: false }))
+    backend.substituir('GET /api/mural/aniversariantes', () => json(200, DEZEMBRO))
     renderizar('/')
 
     expect(await screen.findByText(/Não foi possível falar com o servidor/)).toBeInTheDocument()

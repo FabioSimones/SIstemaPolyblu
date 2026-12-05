@@ -18,8 +18,8 @@ Sistema web para gestão de processos industriais de PVC: laminação/recobrimen
 - Imagem do perfil (desde 2026-12-03): cada usuário escolhe um dos 8 avatares do projeto ou envia uma foto (JPEG ou PNG, até 5 MB), pelo menu da própria conta; a foto é conferida pelo conteúdo, recortada, reduzida a 256 × 256 e regravada sem metadados. Mudar a imagem não encerra sessões nem dá acesso a outros dados.
 - Mural (página inicial de todos os perfis, depois da entrada e da troca obrigatória de senha):
   - aniversariantes do mês (nome completo, imagem e dia/mês, sem ano nem contatos), em ordem de dia e nome, com destaque para os de hoje;
-  - janela "Aniversariantes de hoje" uma vez por dia para cada usuário (frequência **proposta**, não aprovada), reaberta pelo próprio mural;
-  - informativos publicados por Admin e Gerente (título, texto, imagem opcional, período e ordem), em carrossel sem avanço automático.
+  - **comunicados depois do login** (desde 2026-12-04, no lugar da janela de aniversário uma vez por dia): uma modal central com um carrossel dos aniversariantes do dia (juntos num slide) e dos informativos vigentes, avanço a cada 5 s, Pausar/Retomar e setas; não reabre ao atualizar nem ao navegar; "Ver comunicados" no mural a reabre;
+  - informativos publicados por Admin, Gerente e Supervisor (Supervisor desde 2026-12-04; título, texto, imagem opcional, período e ordem), também consultáveis no mural em carrossel sem avanço automático.
 - Tudo fica documentado no Swagger, só no ambiente de desenvolvimento.
 - O frontend (React) tem tela de entrada, verificação da sessão, mural, imagem do perfil, controle de conta e saída, com erros gerais e resultados em notificações. É integrado à API real.
 - Navegação por módulos: no computador, módulos no cabeçalho (os indisponíveis como "Em breve") e menu lateral só com as funções do módulo aberto. No celular e no tablet, painel em dois níveis: primeiro os módulos e, ao escolher um, as funções dele, com "Voltar aos módulos". As páginas das funções da Laminação só informam que ainda não estão disponíveis.
@@ -59,13 +59,13 @@ capturas, inclusive as de erro e do menu recolhido, estão na [galeria de telas]
 
 | Entrada | Erro de entrada | Menu no celular (módulos) |
 |---|---|---|
-| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel do menu no celular no nível principal: o item inicial (então "Área de trabalho", hoje "Mural") e os módulos, com Laminação e Administração levando às funções](docs/imagens/menu-principal-mobile.png) |
+| ![Tela de entrada no desktop: imagem ilustrativa de forro de PVC à esquerda e formulário com usuário, senha e botão Entrar à direita](docs/imagens/login-desktop.png) | ![Notificação "Não foi possível entrar" no canto superior direito, sem cobrir o formulário](docs/imagens/login-erro-desktop.png) | ![Painel Navegação no celular: Mural no nível principal, separado da seção Módulos, com Laminação e Administração levando às funções](docs/imagens/menu-principal-mobile.png) |
 | Tela de entrada. A imagem é ilustrativa, gerada por IA. | Credenciais recusadas: notificação no canto superior direito e foco de volta na senha. | No celular, o painel mostra primeiro os módulos; escolher um módulo mostra as funções dele. Captura anterior ao mural: o primeiro item hoje se chama "Mural". |
 
-| Mural no celular | Aniversariantes de hoje | Imagem do perfil |
+| Mural no celular | Comunicados depois do login | Imagem do perfil |
 |---|---|---|
-| ![Mural no celular com o carrossel de informativos e a lista de aniversariantes de dezembro, três deles destacados como Hoje](docs/imagens/mural/mural-celular-pagina-inteira.png) | ![Janela "Aniversariantes de hoje" com três pessoas fictícias, cada uma com foto, avatar ou inicial, e o botão Fechar](docs/imagens/mural/modal-aniversario-varias-pessoas-desktop.png) | ![Página Imagem do perfil com a imagem atual, a grade de oito avatares e o envio de foto](docs/imagens/mural/imagem-do-perfil-escolha-de-avatar-desktop.png) |
-| Página inicial de todos os perfis: informativos vigentes e aniversariantes do mês (dados fictícios). | Abre uma vez por dia para cada usuário; o botão do mural a reabre. | Avatar ou foto, pelo menu da própria conta. |
+| ![Mural no celular com o carrossel de informativos e a lista de aniversariantes de dezembro, três deles destacados como Hoje](docs/imagens/mural/mural-celular-pagina-inteira.png) | ![Modal Comunicados centrada sobre o mural, com o slide Aniversariantes de hoje, o botão Pausar, as setas e o contador 1 de 3](docs/imagens/mural/comunicados-aniversario-desktop.png) | ![Página Imagem do perfil com a imagem padrão atual e o avatar Rolos de laminação escolhido, ainda não aplicado, com o aviso de que não está em uso](docs/imagens/mural/imagem-do-perfil-escolha-de-avatar-desktop.png) |
+| Página inicial de todos os perfis: informativos vigentes e aniversariantes do mês (dados fictícios). | Depois de cada login: aniversariantes do dia e informativos num carrossel de 5 s, com Pausar/Retomar; "Ver comunicados" no mural a reabre. | Avatar ou foto, pelo menu da própria conta. |
 
 | Administração → Usuários | Inativar, com confirmação | Primeiro acesso |
 |---|---|---|

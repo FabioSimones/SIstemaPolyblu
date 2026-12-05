@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { listarInformativos } from '../../api/informativos'
 import estilos from '../Formularios.module.css'
-import { Carregando, Titulo } from '../usuarios/comum'
+import { AO_MURAL, Carregando, Titulo } from '../usuarios/comum'
 import { formatarData } from '../usuarios/DadosPessoais'
 import { CHAVE_INFORMATIVOS, FalhaNaLista, Situacao } from './comum'
 
-/** Lista dos informativos (Admin e Gerente): título, período, ordem e situação. */
+/** Lista dos informativos (Admin, Gerente e Supervisor): título, período, ordem e situação. */
 export function PaginaInformativos() {
   const informativos = useQuery({ queryKey: CHAVE_INFORMATIVOS, queryFn: ({ signal }) => listarInformativos(signal) })
 
@@ -23,7 +23,7 @@ export function PaginaInformativos() {
       </p>
 
       {informativos.isPending && <Carregando texto="Carregando informativos…" />}
-      {informativos.isError && <FalhaNaLista erro={informativos.error} tentando={informativos.isFetching} aoTentar={() => void informativos.refetch()} />}
+      {informativos.isError && <FalhaNaLista saida={AO_MURAL} erro={informativos.error} tentando={informativos.isFetching} aoTentar={() => void informativos.refetch()} />}
       {informativos.data?.length === 0 && <p className={estilos.vazio}>Nenhum informativo cadastrado ainda.</p>}
       {informativos.data && informativos.data.length > 0 && (
         <table className={estilos.tabela}>

@@ -1,14 +1,13 @@
-/* Fica parado abaixo do cabeçalho enquanto o conteúdo rola. */
+/* Fica parado abaixo do cabeçalho enquanto o conteúdo rola: ocupa a altura do corpo da Moldura, que só deixa o
+   <main> rolar; se as funções não couberem (janela baixa), o menu rola sozinho. */
 .lateral {
-  position: sticky;
-  top: var(--altura-cabecalho);
-  align-self: start;
+  flex: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 1rem;
   width: 16.5rem; /* "Lâminas e acabamentos" numa linha */
-  height: calc(100dvh - var(--altura-cabecalho));
+  min-height: 0;
   padding: 1.25rem 0.75rem 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;

@@ -7,6 +7,21 @@
 
 /* ---- Módulos ------------------------------------------------------------------------------------------------- */
 
+/* Cabeçalho: Mural e, depois do traço, a lista dos módulos, na mesma linha. */
+nav.barra {
+  display: flex;
+  align-items: center;
+}
+
+/* Mural no cabeçalho: antes dos módulos, separado deles por um traço (não é um módulo). */
+.barra.inicio {
+  display: flex;
+  align-items: center;
+  margin-right: 0.5rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid var(--cor-linha);
+}
+
 .barra .modulos {
   display: flex;
   align-items: center;
@@ -202,8 +217,10 @@ button.modulo svg {
   }
 }
 
-/* Computador estreito (64 a 80 rem): com a Administração, os módulos ficam mais justos para caber em 1024 px. */
-@media (max-width: 80rem) {
+/* Computador estreito (cabeçalho até 80 em; com o texto normal, 64 a 80 rem de janela): com a Administração, os
+   módulos ficam mais justos para caber em 1024 px. Pelo contêiner, a faixa acompanha o texto ampliado pela raiz
+   (AreaAutenticada.module.css). */
+@container cabecalho (max-width: 80em) {
   .barra .modulos {
     gap: 0.125rem;
   }
@@ -214,6 +231,11 @@ button.modulo svg {
 
   .barra .emBreve {
     padding: 0 0.375rem;
+  }
+
+  .barra.inicio {
+    margin-right: 0.25rem;
+    padding-right: 0.25rem;
   }
 }
 

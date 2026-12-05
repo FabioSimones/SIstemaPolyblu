@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { senhaDasContasDeTeste } from './credenciais'
+import { semRolagemLateral } from './rolagem'
 import { METODOS, abrirComTextoAmpliado, foraDaTela, palavrasPartidas, textoNormal } from './texto-ampliado'
 
 // Mural, imagem do perfil e informativos com o backend REAL (ambiente efêmero). Contas fictícias; tudo o que um teste
@@ -39,6 +40,53 @@ async function sessaoDeApi(api: APIRequestContext, usuario: string) {
       return r.status() === 204 ? null : r.json()
     },
   }
+}
+
+const comunicados = (p: Page) => p.getByRole('dialog', { name: 'Comunicados' })
+const slideAtual = (p: Page) => comunicados(p).getByRole('group')
+type Api = Awaited<ReturnType<typeof sessaoDeApi>>
+
+/** Contas fictícias (Operador) com aniversário hoje; devolve os ids, para inativar no fim. */
+async function aniversariantesDeHoje(admin: Api, nomes: string[], senhaTemporaria = 'E2e-' + randomBytes(12).toString('base64url')) {
+  const contas: { id: number; usuario: string }[] = []
+  for (const nome of nomes) {
+    const usuario = `aniv-${sufixo()}`
+    const criada = (await admin.enviar('POST', '/api/usuarios', {
+      usuario,
+      perfil: 'Operador',
+      senhaTemporaria,
+      nomeCompleto: nome,
+      apelido: '',
+      dataNascimento: '1990' + hojeNaEmpresa().slice(4),
+      email: '',
+      telefone: '',
+    })) as { id: number }
+    contas.push({ id: criada.id, usuario })
+  }
+  return contas
+}
+
+async function inativar(admin: Api, contas: { id: number }[]) {
+  for (const { id } of contas) {
+    const detalhe = (await admin.get(`/api/usuarios/${id}`)) as { versao: number }
+    await admin.enviar('PUT', `/api/usuarios/${id}/situacao`, { situacao: 'Inativo', versao: detalhe.versao })
+  }
+}
+
+/** Informativo vigente só hoje, já publicado. */
+async function publicarHoje(gestor: Api, titulo: string, texto: string) {
+  const hoje = hojeNaEmpresa()
+  const criado = (await gestor.enviar('POST', '/api/informativos', { titulo, texto, inicio: hoje, termino: hoje, ordem: 1, descricaoDaImagem: null })) as {
+    id: number
+    versao: number
+  }
+  await gestor.enviar('PUT', `/api/informativos/${criado.id}/publicacao`, { publicado: true, versao: criado.versao })
+  return criado.id
+}
+
+async function retirar(gestor: Api, id: number) {
+  const atual = (await gestor.get(`/api/informativos/${id}`)) as { publicado: boolean; versao: number }
+  if (atual.publicado) await gestor.enviar('PUT', `/api/informativos/${id}/publicacao`, { publicado: false, versao: atual.versao })
 }
 
 /** PNG RGB sólido gerado na hora (sem arquivo de terceiros). */
@@ -83,11 +131,17 @@ test('imagem do perfil: avatar, foto, troca e remoção pelo menu da conta, sem 
     await page.getByRole('link', { name: 'Imagem do perfil' }).click()
     await expect(titulo(page, 'Imagem do perfil')).toBeVisible()
     // Sem rolagem lateral (a grade de avatares já passou da tela no celular).
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await semRolagemLateral(page)
 
+    // Escolha ainda não aplicada: dita em texto ao lado do botão.
+    await page.getByRole('radio', { name: 'Forro em réguas' }).check()
+    await expect(page.getByRole('status').filter({ hasText: '“Forro em réguas” ainda não está em uso.' })).toBeVisible()
     await page.getByRole('radio', { name: 'Bobina' }).check()
     await page.getByRole('button', { name: 'Usar este avatar' }).click()
     await expect(page.getByText('Avatar escolhido.')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Bobina' })).toBeChecked()
+    await expect(page.getByRole('radio', { name: 'Bobina' })).toHaveAccessibleDescription('Em uso')
+    await expect(page.getByText('Em uso', { exact: true })).toBeVisible()
     expect(((await supervisor.get('/api/auth/eu')) as { imagem: { avatar?: string } }).imagem.avatar).toBe('avatar-02')
 
     // Arquivo que não é imagem: recusado no campo, sem envio.
@@ -98,6 +152,9 @@ test('imagem do perfil: avatar, foto, troca e remoção pelo menu da conta, sem 
     await page.getByLabel('Foto (JPEG ou PNG)').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png(300, [40, 90, 160]) })
     await page.getByRole('button', { name: 'Enviar foto' }).click()
     await expect(page.getByText('Foto enviada.')).toBeVisible()
+    // TJU6: depois da foto nenhum avatar fica marcado nem "Em uso".
+    for (const radio of await page.getByRole('radio').all()) await expect(radio).not.toBeChecked()
+    await expect(page.getByText('Em uso', { exact: true })).toHaveCount(0)
     const comFoto = (await supervisor.get('/api/auth/eu')) as { imagem: { tipo: string; url?: string } }
     expect(comFoto.imagem.tipo).toBe('foto')
     // A foto é servida pela aplicação a quem tem sessão.
@@ -106,6 +163,7 @@ test('imagem do perfil: avatar, foto, troca e remoção pelo menu da conta, sem 
     await page.getByRole('button', { name: 'Remover imagem' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Remover imagem' }).click()
     await expect(page.getByText('Imagem removida.')).toBeVisible()
+    await expect(page.getByText('Sua conta voltou à imagem padrão.')).toBeVisible() // TJU7
     expect((await page.request.get(comFoto.imagem.url!)).status()).toBe(404)
 
     // A sessão continua: navegação normal depois das trocas.
@@ -116,59 +174,123 @@ test('imagem do perfil: avatar, foto, troca e remoção pelo menu da conta, sem 
   }
 })
 
-test('mural: aniversariantes do mês em ordem e modal de hoje uma vez, reaberta pelo mural', async ({ page, request }, info) => {
-  const hoje = hojeNaEmpresa()
-  test.skip(hoje.endsWith('-02-29'), 'Em 29/02 o teste dependeria de outro ano bissexto.')
+test('comunicados depois do login: aniversariantes de hoje e informativo num carrossel de 5 s, com pausa, navegação e fechar; atualizar ou navegar não reabre', async ({ page, request }, info) => {
+  test.skip(hojeNaEmpresa().endsWith('-02-29'), 'Em 29/02 o teste dependeria de outro ano bissexto.')
   const admin = await sessaoDeApi(request, 'admin')
   const marca = sufixo()
-  const contas: number[] = []
-  const nascimento = '1990' + hoje.slice(4)
-  for (const nome of [`Zuleica Fictícia ${marca}`, `Ana Fictícia ${marca}`]) {
-    const criada = (await admin.enviar('POST', '/api/usuarios', {
-      usuario: `aniv-${sufixo()}`,
-      perfil: 'Operador',
-      senhaTemporaria: 'E2e-' + randomBytes(12).toString('base64url'),
-      nomeCompleto: nome,
-      apelido: '',
-      dataNascimento: nascimento,
-      email: '',
-      telefone: '',
-    })) as { id: number }
-    contas.push(criada.id)
-  }
-  // Quem vê: uma conta por projeto (a modal aparece uma vez por dia para cada usuário).
+  const contas = await aniversariantesDeHoje(admin, [`Zuleica Fictícia ${marca}`, `Ana Fictícia ${marca}`])
+  const id = await publicarHoje(admin, `Parada programada ${marca}`, 'Linha 2 parada para manutenção.')
+  // Uma conta por projeto: cada login é uma apresentação.
   const quemVe = info.project.name === 'desktop' ? 'operador' : 'ajudante'
   try {
+    // Relógio controlado: o tempo corre, e fastForward adianta os 5 s de uma vez.
+    await page.clock.install()
     await entrar(page, quemVe)
-    const modal = page.getByRole('dialog', { name: 'Aniversariantes de hoje' })
+    const modal = comunicados(page)
+    const slide = slideAtual(page)
     await expect(modal).toBeVisible()
-    await expect(modal.getByText(`Ana Fictícia ${marca}`)).toBeVisible()
-    await expect(modal.getByText(`Zuleica Fictícia ${marca}`)).toBeVisible()
+    await expect(modal.getByRole('heading', { level: 2, name: 'Comunicados' })).toBeFocused()
+    await page.mouse.move(1, 1) // fora da modal (o mouse sobre o carrossel pausa)
+    // Sobre tudo e com o fundo travado: o conteúdo atrás não rola.
+    expect(await page.locator('#conteudo').evaluate((m) => getComputedStyle(m).overflowY)).toBe('hidden')
+
+    // 1º slide: todas as pessoas de hoje juntas, em ordem, só com nome e imagem.
+    await expect(slide).toHaveAccessibleName('1 de 2')
+    await expect(slide.getByRole('heading', { level: 3 })).toHaveText('Aniversariantes de hoje')
+    const pessoas = (await slide.getByRole('listitem').allInnerTexts()).filter((t) => t.includes(marca))
+    expect(pessoas).toHaveLength(2)
+    expect(pessoas[0]).toContain('Ana Fictícia')
+    expect(pessoas.join(' ')).not.toContain('1990')
+
+    await page.clock.fastForward(5000)
+    await expect(slide).toHaveAccessibleName('2 de 2')
+    await expect(slide.getByRole('heading', { level: 3 })).toHaveText(`Parada programada ${marca}`)
+
+    // Teclado: Tab passa por Fechar e Pausar (que não pausa) e entra em "Comunicado anterior": pausa até Retomar.
+    await page.keyboard.press('Tab')
+    await expect(modal.getByRole('button', { name: 'Fechar comunicados' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(modal.getByRole('button', { name: 'Pausar' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(modal.getByRole('button', { name: 'Comunicado anterior' })).toBeFocused()
+    await expect(modal.getByRole('button', { name: 'Retomar' })).toBeVisible()
+    await page.clock.fastForward(15000)
+    await expect(slide).toHaveAccessibleName('2 de 2')
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    const pausar = modal.getByRole('button', { name: 'Pausar' })
+    await expect(pausar).toBeFocused()
+    await page.clock.fastForward(5000)
+    await expect(slide).toHaveAccessibleName('1 de 2') // depois do último, o primeiro; a modal continua aberta
+    await expect(pausar).toBeFocused() // o avanço não move o foco
+
+    // Navegação manual pausa até Retomar.
+    await modal.getByRole('button', { name: 'Próximo comunicado' }).click()
+    await page.mouse.move(1, 1)
+    await expect(slide).toHaveAccessibleName('2 de 2')
+    await page.clock.fastForward(15000)
+    await expect(slide).toHaveAccessibleName('2 de 2')
+    await expect(modal.getByRole('button', { name: 'Retomar' })).toBeVisible()
+
     await page.keyboard.press('Escape')
     await expect(modal).toBeHidden()
+    await expect(titulo(page, 'Mural')).toBeFocused()
+    expect(await page.locator('#conteudo').evaluate((m) => getComputedStyle(m).overflowY)).toBe('auto')
 
-    // Na lista do mês: mesmo dia, ordem alfabética, destaque de hoje e só dia/mês.
+    // A lista do mês continua no mural: mesmo dia, ordem alfabética, "Hoje" e só dia/mês.
     const lista = page.getByRole('complementary')
     const nomes = (await lista.getByRole('listitem').allInnerTexts()).filter((t) => t.includes(marca))
     expect(nomes).toHaveLength(2)
     expect(nomes[0]).toContain('Ana Fictícia')
-    expect(nomes[1]).toContain('Zuleica Fictícia')
     expect(nomes[0]).toContain('Hoje')
     expect(nomes.join(' ')).not.toContain('1990')
 
-    // Atualizar a página ou entrar de novo não repete a modal; o botão do mural a reabre.
+    // Atualizar a página e navegar entre módulos não são login novo.
     await page.reload()
     await expect(titulo(page, 'Mural')).toBeVisible()
+    await page.goto('/laminacao/perfis')
+    await page.getByRole('link', { name: 'Polyline, mural' }).click()
+    await expect(titulo(page, 'Mural')).toBeVisible()
     await expect(modal).toBeHidden()
-    await page.getByRole('button', { name: 'Ver aniversariantes de hoje' }).click()
-    await expect(modal).toBeVisible()
-    await modal.getByRole('button', { name: 'Fechar' }).click()
-    await expect(page.getByRole('button', { name: 'Ver aniversariantes de hoje' })).toBeFocused()
+
+    // O mural reabre; o foco volta ao botão.
+    const ver = page.getByRole('button', { name: 'Ver comunicados' })
+    await ver.click()
+    await expect(slide).toHaveAccessibleName('1 de 2')
+    await modal.getByRole('button', { name: 'Fechar comunicados' }).click()
+    await expect(modal).toBeHidden()
+    await expect(ver).toBeFocused()
   } finally {
-    for (const id of contas) {
-      const detalhe = (await admin.get(`/api/usuarios/${id}`)) as { versao: number }
-      await admin.enviar('PUT', `/api/usuarios/${id}/situacao`, { situacao: 'Inativo', versao: detalhe.versao })
-    }
+    await retirar(admin, id)
+    await inativar(admin, contas)
+  }
+})
+
+test('comunicados: com a troca obrigatória de senha, a modal só abre depois da troca', async ({ page, request }) => {
+  test.skip(test.info().project.name !== 'desktop', 'só no desktop')
+  test.skip(hojeNaEmpresa().endsWith('-02-29'), 'Em 29/02 o teste dependeria de outro ano bissexto.')
+  const admin = await sessaoDeApi(request, 'admin')
+  const marca = sufixo()
+  const temporaria = 'E2e-' + randomBytes(12).toString('base64url')
+  const contas = await aniversariantesDeHoje(admin, [`Primeiro Acesso ${marca}`], temporaria)
+  try {
+    await page.goto('/')
+    await page.getByLabel('Usuário').fill(contas[0]!.usuario)
+    await page.getByLabel('Senha', { exact: true }).fill(temporaria)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(titulo(page, 'Troque sua senha')).toBeVisible()
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+
+    const nova = 'E2e-' + randomBytes(12).toString('base64url')
+    await page.getByLabel('Senha temporária').fill(temporaria)
+    await page.getByLabel('Nova senha', { exact: true }).fill(nova)
+    await page.getByLabel('Confirme a nova senha').fill(nova)
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(comunicados(page)).toBeVisible()
+    await expect(slideAtual(page).getByText(`Primeiro Acesso ${marca}`)).toBeVisible()
+  } finally {
+    await inativar(admin, contas)
   }
 })
 
@@ -219,14 +341,24 @@ test('informativos: gerente cadastra e publica; operador lê no mural; retirar t
   }
 })
 
-test('informativos: supervisor não administra (menu, página e API)', async ({ page, request }) => {
-  await sessaoDeApi(request, 'supervisor')
-  expect((await request.get('/api/informativos')).status()).toBe(403)
+test('informativos: Admin, Gerente e Supervisor administram; Operador e Ajudante não (API direta, menu e página)', async ({ page, request }) => {
+  const hoje = hojeNaEmpresa()
+  for (const [conta, administra] of [['admin', true], ['gerente', true], ['supervisor', true], ['operador', false], ['ajudante', false]] as const) {
+    await sessaoDeApi(request, conta)
+    const token = (await request.storageState()).cookies.find((c) => c.name === 'XSRF-TOKEN')!.value
+    expect((await request.get('/api/informativos')).status(), `${conta}: lista`).toBe(administra ? 200 : 403)
+    const criar = await request.post('/api/informativos', {
+      data: { titulo: `Rascunho de ${conta} ${sufixo()}`, texto: 'Teste de permissão.', inicio: hoje, termino: hoje, ordem: 999, descricaoDaImagem: null },
+      headers: { 'X-XSRF-TOKEN': token },
+    })
+    expect(criar.status(), `${conta}: cadastro`).toBe(administra ? 201 : 403)
+  }
+  // Interface do Supervisor: a função aparece e abre.
   await entrar(page, 'supervisor')
   await expect(titulo(page, 'Mural')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Informativos' })).toHaveCount(0)
   await page.goto('/administracao/informativos')
-  await expect(titulo(page, 'Acesso negado')).toBeVisible()
+  await expect(titulo(page, 'Informativos')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Novo informativo' })).toBeVisible()
 })
 
 test.describe('celular: texto ampliado a 200 % em 320 px', () => {
@@ -249,7 +381,10 @@ test.describe('celular: texto ampliado a 200 % em 320 px', () => {
     try {
       await page.setViewportSize({ width: 320, height: 640 })
       await entrar(page, 'gerente')
-      await expect(titulo(page, 'Mural')).toBeVisible()
+      // O informativo publicado abre os comunicados depois do login: fecha e segue.
+      await expect(comunicados(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(titulo(page, 'Mural')).toBeFocused()
       const tituloNoMural = (p: Page) => p.getByRole('region', { name: 'Informativos' }).getByRole('heading', { level: 3, name: nome })
       const paginas: [string, (p: Page) => Locator][] = [
         ['/administracao/informativos', (p) => p.getByRole('link', { name: nome })],
@@ -271,62 +406,65 @@ test.describe('celular: texto ampliado a 200 % em 320 px', () => {
     }
   })
 
-  test('modal de aniversariantes com vários nomes: começa no topo, foco no título, Tab chega a Fechar', async ({ page, request }) => {
-    const hoje = hojeNaEmpresa()
-    test.skip(hoje.endsWith('-02-29'), 'Em 29/02 o teste dependeria de outro ano bissexto.')
+  test('modal de comunicados com muitos nomes e informativo longo: título no topo, controles à vista, só o comunicado rola', async ({ page, request }) => {
+    test.skip(hojeNaEmpresa().endsWith('-02-29'), 'Em 29/02 o teste dependeria de outro ano bissexto.')
     const admin = await sessaoDeApi(request, 'admin')
     const marca = sufixo()
-    const contas: number[] = []
-    for (const nome of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
-      const criada = (await admin.enviar('POST', '/api/usuarios', {
-        usuario: `aniv-${sufixo()}`,
-        perfil: 'Operador',
-        senhaTemporaria: 'E2e-' + randomBytes(12).toString('base64url'),
-        nomeCompleto: `${nome} Fictícia ${marca}`,
-        apelido: '',
-        dataNascimento: '1990' + hoje.slice(4),
-        email: '',
-        telefone: '',
-      })) as { id: number }
-      contas.push(criada.id)
-    }
+    const nomes = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gilda', 'Heitor'].map((n) => `${n} Fictícia ${marca}`)
+    const contas = await aniversariantesDeHoje(admin, nomes)
+    const paragrafo = 'Linha 2 parada para manutenção preventiva. Retorno previsto às 14h, com conferência da bobina e da cola.'
+    const id = await publicarHoje(admin, `Parada programada ${marca}`, Array.from({ length: 8 }, () => paragrafo).join('\n'))
     const cdp = await page.context().newCDPSession(page)
-    const modal = page.getByRole('dialog', { name: 'Aniversariantes de hoje' })
-    const conferirInicio = async () => {
+    const modal = comunicados(page)
+    const conferir = async () => {
       await expect(modal).toBeVisible()
-      // Há rolagem interna (o teste vale), e ela começa no topo: título e primeira pessoa à vista, foco no título.
-      expect(await modal.evaluate((d) => d.scrollHeight > d.clientHeight)).toBe(true)
-      expect(await modal.evaluate((d) => d.scrollTop)).toBe(0)
-      await expect(modal.getByRole('heading', { name: 'Aniversariantes de hoje' })).toBeFocused()
-      await expect(modal.getByRole('heading', { name: 'Aniversariantes de hoje' })).toBeInViewport()
-      await expect(modal.getByText(`Ana Fictícia ${marca}`)).toBeInViewport()
+      const tituloDaModal = modal.getByRole('heading', { level: 2, name: 'Comunicados' })
+      await expect(tituloDaModal).toBeFocused()
+      await expect(tituloDaModal).toBeInViewport()
+      await expect(modal.getByRole('button', { name: 'Retomar' })).toBeVisible() // movimento reduzido: começa pausado
+      // Fechar e controles sempre à vista; só o comunicado rola, e começa no topo; nada passa da tela.
+      for (const nome of ['Fechar comunicados', /^(Pausar|Retomar)$/, 'Comunicado anterior', 'Próximo comunicado']) {
+        await expect(modal.getByRole('button', { name: nome })).toBeInViewport({ ratio: 1 })
+      }
+      const corpo = modal.locator('[aria-live]')
+      expect(await corpo.evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true)
+      expect(await corpo.evaluate((c) => c.scrollTop)).toBe(0)
+      expect(await modal.evaluate((d) => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth)).toBe(true)
+      await expect(modal.getByText(nomes[0]!)).toHaveCount(1)
+      await expect(slideAtual(page).getByRole('listitem').first()).toBeInViewport()
       expect(await foraDaTela(page)).toEqual([])
+      expect(await palavrasPartidas(tituloDaModal)).toEqual([])
       await page.keyboard.press('Tab')
-      await expect(modal.getByRole('button', { name: 'Fechar' })).toBeFocused()
+      await expect(modal.getByRole('button', { name: 'Fechar comunicados' })).toBeFocused()
+      // O informativo longo também rola por dentro, do topo.
+      await modal.getByRole('button', { name: 'Próximo comunicado' }).click()
+      await expect(slideAtual(page).getByRole('heading', { level: 3 })).toHaveText(`Parada programada ${marca}`)
+      expect(await corpo.evaluate((c) => c.scrollHeight > c.clientHeight && c.scrollTop === 0)).toBe(true)
+      expect(await foraDaTela(page)).toEqual([])
     }
     try {
-      await page.setViewportSize({ width: 320, height: 640 })
-      // Fonte do navegador: a modal abre sozinha ao entrar (primeira vez no dia para o admin).
+      await page.setViewportSize({ width: 320, height: 560 })
+      // Movimento reduzido: começa pausado, e as medidas não correm contra o avanço de 5 s.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      // Fonte do navegador: a modal abre sozinha depois do login.
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 13 } })
       await entrar(page, 'admin')
-      await conferirInicio()
+      await conferir()
       await page.keyboard.press('Escape')
       await expect(modal).toBeHidden()
       await expect(titulo(page, 'Mural')).toBeFocused()
       // Raiz a 200 %: reaberta pelo botão do mural; o foco volta a ele.
-      const reabrir = page.getByRole('button', { name: 'Ver aniversariantes de hoje' })
+      const reabrir = page.getByRole('button', { name: 'Ver comunicados' })
       await abrirComTextoAmpliado(page, cdp, 'raiz', '/', () => reabrir)
       await reabrir.click()
-      await conferirInicio()
-      await modal.getByRole('button', { name: 'Fechar' }).press('Enter')
+      await conferir()
+      await modal.getByRole('button', { name: 'Fechar comunicados' }).press('Enter')
       await expect(modal).toBeHidden()
       await expect(reabrir).toBeFocused()
     } finally {
       await textoNormal(cdp)
-      for (const id of contas) {
-        const detalhe = (await admin.get(`/api/usuarios/${id}`)) as { versao: number }
-        await admin.enviar('PUT', `/api/usuarios/${id}/situacao`, { situacao: 'Inativo', versao: detalhe.versao })
-      }
+      await retirar(admin, id)
+      await inativar(admin, contas)
     }
   })
 })

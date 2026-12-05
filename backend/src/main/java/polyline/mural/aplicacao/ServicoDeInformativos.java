@@ -16,7 +16,7 @@ import polyline.plataforma.web.FalhaDeNegocio;
 import polyline.plataforma.web.FalhaDeNegocio.ErroDeCampo;
 
 /**
- * Informativos do mural (U-37): Admin e Gerente cadastram, editam, publicam e retiram (a política fica nas regras de
+ * Informativos do mural (U-37): Admin, Gerente e Supervisor cadastram, editam, publicam e retiram (a política fica nas regras de
  * acesso). Período em datas inclusivas no fuso da empresa. Texto simples. Sem exclusão.
  */
 @Service

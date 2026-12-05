@@ -15,18 +15,30 @@
   margin-left: 1rem;
 }
 
-/* Computador: barra de módulos no cabeçalho; o nome do módulo já aparece destacado nela. */
+/*
+ * Barra de computador no cabeçalho (Mural e módulos) só quando ela cabe: largura de computador (media 64 rem, a mesma
+ * do menu lateral) E cabeçalho com pelo menos 64 em (contêiner "cabecalho", Moldura.module.css; o em do contêiner
+ * acompanha o texto ampliado pela raiz, que a media query ignora). A barra precisa de ~60 em na faixa compacta (até
+ * 80 em) e de ~76 em na larga (acima de 80 em). Com o texto normal o contêiner tem a largura da janela: a condição é a
+ * de antes (a folga de 20 px cobre a barra de rolagem clássica). Com a raiz a 200 %, 64 em = 2048 px: a 1440 px fica o
+ * botão de menu com o painel "Navegação". Mesma condição em PainelDeNavegacao.module.css (.abrir) e
+ * Moldura.module.css (.direita, selo).
+ */
 @media (min-width: 64rem) {
-  .moduloAtual {
-    display: none;
-  }
+  @container cabecalho (min-width: calc(64em - 20px)) {
+    /* O nome do módulo já aparece destacado na barra. */
+    .moduloAtual {
+      display: none;
+    }
 
-  .barra {
-    display: block;
+    .barra {
+      display: block;
+    }
   }
 }
 
-@media (max-width: 80rem) {
+/* Faixa compacta (até 80 em; com o texto normal, o mesmo que 80 rem de janela). */
+@container cabecalho (max-width: 80em) {
   .barra {
     margin-left: 0;
   }

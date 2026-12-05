@@ -1,8 +1,5 @@
-import { Link } from 'react-router'
 import type { SituacaoDoInformativo } from '../../api/informativos'
-import { Botao } from '../../componentes/Botao'
-import formularios from '../Formularios.module.css'
-import { mensagemDe } from '../usuarios/comum'
+import { FalhaAoCarregar, type Saida } from '../usuarios/comum'
 import estilos from './Informativos.module.css'
 
 export const CHAVE_INFORMATIVOS = ['informativos'] as const
@@ -17,18 +14,9 @@ export function Situacao({ valor }: { valor: SituacaoDoInformativo }) {
   )
 }
 
-export function FalhaNaLista({ erro, aoTentar, tentando }: { erro: unknown; aoTentar: () => void; tentando: boolean }) {
-  return (
-    <div className={formularios.secao} role="alert">
-      <p className={formularios.texto}>{mensagemDe(erro)}</p>
-      <div className={formularios.acoes}>
-        <Botao type="button" variante="secundario" carregando={tentando} textoCarregando="Tentando…" onClick={aoTentar}>
-          Tentar de novo
-        </Botao>
-        <Link to="/administracao/informativos" className={formularios.voltar}>
-          Voltar à lista
-        </Link>
-      </div>
-    </div>
-  )
+const A_LISTA_DE_INFORMATIVOS: Saida = { para: '/administracao/informativos', texto: 'Voltar à lista' }
+
+/** Falha ao carregar informativos: mesmas regras da de usuários ("Tentar de novo" só quando repetir pode resolver). */
+export function FalhaNaLista({ saida = A_LISTA_DE_INFORMATIVOS, ...props }: { erro: unknown; aoTentar: () => void; tentando: boolean; saida?: Saida }) {
+  return <FalhaAoCarregar saida={saida} {...props} />
 }

@@ -87,18 +87,36 @@ class InformativosApiTest {
 		return titulos.stream().filter(t -> t.endsWith(marcador)).map(t -> t.substring(0, t.length() - marcador.length() - 1)).toList();
 	}
 
+	/** Acesso direto à API, rota por rota: Supervisor incluído em 2026-12-04; Operador e Ajudante continuam de fora. */
 	@Test
-	void so_admin_e_gerente_administram() throws Exception {
-		for (Role role : new Role[] { Role.SUPERVISOR, Role.OPERADOR, Role.AJUDANTE }) {
+	void admin_gerente_e_supervisor_administram_operador_e_ajudante_nao() throws Exception {
+		int[] alvo = cadastrar(entrar(Role.GERENTE), "Alvo das recusas", "2026-01-01", "2026-01-31", 1);
+		String rota = "/api/informativos/" + alvo[0];
+		for (Role role : new Role[] { Role.OPERADOR, Role.AJUDANTE }) {
 			Sessao s = entrar(role);
 			mvc.perform(s.em(get("/api/informativos"))).andExpect(status().isForbidden());
+			mvc.perform(s.em(get(rota))).andExpect(status().isForbidden());
 			mvc.perform(s.em(json(post("/api/informativos"), corpo("Negado", "2026-01-01", "2026-01-31", 1, "")))).andExpect(status().isForbidden());
-			mvc.perform(s.em(json(put("/api/informativos/1/publicacao"), "{\"publicado\":true,\"versao\":1}"))).andExpect(status().isForbidden());
+			mvc.perform(s.em(json(put(rota), corpo("Negado", "2026-01-01", "2026-01-31", 1, "\"versao\":" + alvo[1])))).andExpect(status().isForbidden());
+			mvc.perform(s.em(json(put(rota + "/publicacao"), "{\"publicado\":true,\"versao\":" + alvo[1] + "}"))).andExpect(status().isForbidden());
+			mvc.perform(s.em(multipart(rota + "/imagem").file(new MockMultipartFile("arquivo", "a.png", "image/png", ImagensDeTeste.png(300, 300)))
+				.param("versao", String.valueOf(alvo[1])))).andExpect(status().isForbidden());
+			mvc.perform(s.em(delete(rota + "/imagem").param("versao", String.valueOf(alvo[1])))).andExpect(status().isForbidden());
 		}
-		for (Role role : new Role[] { Role.ADMIN, Role.GERENTE }) {
+		for (Role role : new Role[] { Role.ADMIN, Role.GERENTE, Role.SUPERVISOR }) {
 			Sessao s = entrar(role);
-			cadastrar(s, "Por " + role.name(), "2026-01-01", "2026-01-31", 1);
+			int[] info = cadastrar(s, "Por " + role.name(), "2026-01-01", "2026-01-31", 1);
+			String meu = "/api/informativos/" + info[0];
 			mvc.perform(s.em(get("/api/informativos"))).andExpect(status().isOk());
+			mvc.perform(s.em(get(meu))).andExpect(status().isOk());
+			info[1] = JsonPath.read(mvc.perform(s.em(json(put(meu), corpo("Editado por " + role.name(), "2026-01-01", "2026-01-31", 2, "\"versao\":" + info[1]))))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.versao");
+			info[1] = JsonPath.read(mvc.perform(s.em(multipart(meu + "/imagem").file(new MockMultipartFile("arquivo", "a.png", "image/png", ImagensDeTeste.png(300, 300)))
+				.param("versao", String.valueOf(info[1])))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.versao");
+			info[1] = JsonPath.read(mvc.perform(s.em(delete(meu + "/imagem").param("versao", String.valueOf(info[1])))).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString(), "$.versao");
+			publicar(s, info, true);
+			publicar(s, info, false);
 		}
 		Sessao semCsrf = entrar(Role.ADMIN);
 		mvc.perform(semCsrf.semCsrf(json(post("/api/informativos"), corpo("Sem token", "2026-01-01", "2026-01-31", 1, ""))))
@@ -180,7 +198,12 @@ class InformativosApiTest {
 		info[1] = JsonPath.read(r, "$.versao");
 
 		mvc.perform(admin.em(get(url))).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/jpeg"));
-		mvc.perform(ajudante.em(get(url))).andExpect(status().isNotFound()); // rascunho: invisível, sem revelar que existe
+		// Rascunho: quem administra vê (Supervisor desde 2026-12-04); os demais recebem 404, sem revelar que existe.
+		for (Role role : new Role[] { Role.GERENTE, Role.SUPERVISOR }) {
+			mvc.perform(entrar(role).em(get(url))).andExpect(status().isOk());
+		}
+		mvc.perform(entrar(Role.OPERADOR).em(get(url))).andExpect(status().isNotFound());
+		mvc.perform(ajudante.em(get(url))).andExpect(status().isNotFound());
 		publicar(admin, info, true);
 		mvc.perform(ajudante.em(get(url))).andExpect(status().isOk());
 		relogio.em(LocalDateTime.of(2026, 8, 1, 0, 0));

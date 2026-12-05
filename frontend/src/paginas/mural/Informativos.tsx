@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
-import { CHAVE_MURAL, informativosDoMural } from '../../api/mural'
+import { CHAVE_INFORMATIVOS_DO_MURAL, informativosDoMural, type InformativoDoMural } from '../../api/mural'
 import { Carregando } from '../usuarios/comum'
 import { FalhaDaSecao } from './Estados'
 import estilos from './Mural.module.css'
 
 /**
  * Informativos vigentes em carrossel (padrão do WAI-ARIA): um por vez, botões anterior/próximo fixos acima do
- * conteúdo, contador visível e troca imediata. Sem avanço automático e sem arrastar.
+ * conteúdo, contador visível e troca imediata. Sem avanço automático e sem arrastar: é a consulta fora da modal de
+ * comunicados (que tem avanço automático).
  */
 export function Informativos() {
-  const consulta = useQuery({ queryKey: [...CHAVE_MURAL, 'informativos'], queryFn: ({ signal }) => informativosDoMural(signal) })
+  const consulta = useQuery({ queryKey: CHAVE_INFORMATIVOS_DO_MURAL, queryFn: ({ signal }) => informativosDoMural(signal) })
   const [indice, setIndice] = useState(0)
   const idTitulo = useId()
   const itens = consulta.data ?? []
@@ -51,13 +52,22 @@ export function Informativos() {
           {/* Sem avanço automático: a troca feita pela pessoa é anunciada. */}
           <div aria-live="polite">
             <div key={item.id} className={estilos.slide} role="group" aria-roledescription="slide" aria-label={`${atual + 1} de ${total}`}>
-              <h3 className={estilos.tituloInformativo}>{item.titulo}</h3>
-              {item.imagem?.startsWith('/api/') && <img className={estilos.imagem} src={item.imagem} alt={item.descricaoDaImagem ?? ''} loading="lazy" />}
-              <p className={estilos.texto}>{item.texto}</p>
+              <CorpoDoInformativo item={item} />
             </div>
           </div>
         </div>
       )}
     </section>
+  )
+}
+
+/** Título, imagem (só se servida pela aplicação) e texto de um informativo: no mural e na modal de comunicados. */
+export function CorpoDoInformativo({ item }: { item: InformativoDoMural }) {
+  return (
+    <>
+      <h3 className={estilos.tituloInformativo}>{item.titulo}</h3>
+      {item.imagem?.startsWith('/api/') && <img className={estilos.imagem} src={item.imagem} alt={item.descricaoDaImagem ?? ''} loading="lazy" />}
+      <p className={estilos.texto}>{item.texto}</p>
+    </>
   )
 }

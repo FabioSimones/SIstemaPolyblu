@@ -5,7 +5,7 @@ import { TITULO_FALHA_CSRF } from '../api/cliente'
 export const PADRAO = { tipo: 'padrao' } as const
 export const SUPERVISOR: UsuarioAutenticado = { usuario: 'supervisor', roles: ['Supervisor'], trocaDeSenhaObrigatoria: false, imagem: PADRAO }
 /** Mural sem aniversariantes nem informativos (padrão das rotas do mural, que toda tela inicial consulta). */
-export const MURAL_VAZIO = { mes: 12, dia: 3, apresentarModal: false, aniversariantes: [] }
+export const MURAL_VAZIO = { mes: 12, dia: 3, aniversariantes: [] }
 export const SENHA_CORRETA = 'senha-dos-testes-123'
 
 /** `corpo`: o JSON enviado já interpretado, ou o próprio FormData dos envios de arquivo. */
@@ -62,7 +62,6 @@ export function criarBackendFalso(opcoes: { sessao?: UsuarioAutenticado | null }
     },
     // Como na API, sem sessão as rotas privadas respondem 401.
     'GET /api/mural/aniversariantes': () => (estado.sessao ? json(200, MURAL_VAZIO) : problema(401, 'Não autenticado')),
-    'POST /api/mural/aniversariantes/apresentacao': () => (estado.sessao ? new Response(null, { status: 204 }) : problema(401, 'Não autenticado')),
     'GET /api/mural/informativos': () => (estado.sessao ? json(200, []) : problema(401, 'Não autenticado')),
   }
   const substitutos = new Map<string, Manipulador>()

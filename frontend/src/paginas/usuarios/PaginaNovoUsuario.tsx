@@ -131,8 +131,7 @@ export function PaginaNovoUsuario() {
               erro={erros.usuario} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={100} required
               descritoPor="novo-usuario-dica" />
             <p id="novo-usuario-dica" className={estilos.dica}>
-              Usado para entrar no sistema; diferente do nome completo. Letras sem acento, números, ponto, sublinhado ou hífen. Por
-              exemplo: maria.souza
+              Usado para entrar no sistema. Letras sem acento, números, ponto, sublinhado ou hífen. Por exemplo: maria.souza
             </p>
             <SelecaoDePerfil ref={refPerfil} valor={perfil} aoMudar={setPerfil} perfis={perfis.data} erro={erros.perfil} />
             <Campo ref={refSenha} id="senha-temporaria" type="password" rotulo="Senha temporária" value={senha} onChange={(e) => setSenha(e.target.value)}
